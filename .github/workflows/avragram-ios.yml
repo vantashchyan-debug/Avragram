@@ -63,8 +63,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(cat iPhone-version/VERSION)
-          TAG="ios-v$VERSION"
-          NOTES="Avragram для iPhone $VERSION (сборка ${{ github.run_number }}). Ставится через SideStore или AltStore, инструкция в iPhone-version/README.md."
+          CODENAME=$(cat iPhone-version/CODENAME 2>/dev/null || true)
+          # one release for every platform: the same tag as the Android APKs
+          TAG="v$VERSION"
+          TITLE="Avragram $VERSION${CODENAME:+ «$CODENAME»}"
+          NOTES="Avragram $VERSION. iPhone: Avragram-iOS.ipa (SideStore / AltStore, see iPhone-version/README.md)."
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --title "Avragram iOS $VERSION" --notes "$NOTES"
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES"
           gh release upload "$TAG" out/Avragram-iOS.ipa -R "$GITHUB_REPOSITORY" --clobber

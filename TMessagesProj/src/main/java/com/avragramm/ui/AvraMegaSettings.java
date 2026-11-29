@@ -57,7 +57,7 @@ public final class AvraMegaSettings {
         items.add(SettingsActivity.SettingCell.Factory.of(ID_UPDATES, 0xFF34C759, 0xFF1FA544, R.drawable.msg_download, getString(R.string.AvraUpdates),
                 com.avragramm.AvraUpdater.state == com.avragramm.AvraUpdater.AVAILABLE || com.avragramm.AvraUpdater.state == com.avragramm.AvraUpdater.READY
                         ? formatString(R.string.AvraUpdateAvailableShort, com.avragramm.AvraUpdater.release.version)
-                        : formatString(R.string.AvraUpdatesInfo, AvraBrand.VERSION)));
+                        : formatString(R.string.AvraUpdatesInfo, AvraBrand.VERSION + " «" + AvraBrand.CODENAME + "»")));
         items.add(SettingsActivity.SettingCell.Factory.of(ID_REPORT, 0xFFFF9500, 0xFFE07B12, R.drawable.msg_report, getString(R.string.AvraReport)));
         if (com.avragramm.AvraMod.isAdmin(org.telegram.messenger.UserConfig.selectedAccount)) { // developer only
             items.add(SettingsActivity.SettingCell.Factory.of(ID_ADMIN, 0xFF1C1C1E, 0xFF000000, R.drawable.msg_permissions, getString(R.string.AvraModPanel), getString(R.string.AvraModPanelInfo)));

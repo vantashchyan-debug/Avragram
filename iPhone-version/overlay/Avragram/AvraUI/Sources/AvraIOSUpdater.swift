@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import SGSwiftUI
 
-/// Checks GitHub for a newer iPhone build (pre-releases "ios-v<version>" of vantashchyan-debug/Avragram).
+/// Checks GitHub for a newer iPhone build (releases of vantashchyan-debug/Avragram that carry Avragram-iOS.ipa).
 /// Installing is up to SideStore / AltStore: the hub only shows that a new IPA is out, with a link.
 final class AvraIOSUpdater: ObservableObject {
     @Published var latest: String? = nil
@@ -19,9 +19,12 @@ final class AvraIOSUpdater: ObservableObject {
             var best: (String, URL)? = nil
             if let data = data, let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
                 for r in list {
-                    guard let tag = r["tag_name"] as? String, tag.hasPrefix("ios-v"), let page = (r["html_url"] as? String).flatMap(URL.init(string:)),
+                    // old iPhone-only pre-releases "ios-vX" and, since 2.0.0, the common releases "vX" that carry Avragram-iOS.ipa
+                    guard let tag = r["tag_name"] as? String, let page = (r["html_url"] as? String).flatMap(URL.init(string:)),
                           page.host == "github.com" else { continue }
-                    let v = String(tag.dropFirst(5))
+                    let hasIpa = ((r["assets"] as? [[String: Any]]) ?? []).contains { ($0["name"] as? String) == "Avragram-iOS.ipa" }
+                    let v: String
+                    if tag.hasPrefix("ios-v") { v = String(tag.dropFirst(5)) } else if tag.hasPrefix("v"), hasIpa { v = String(tag.dropFirst(1)) } else { continue }
                     if best == nil || AvraIOSUpdater.compare(v, best!.0) > 0 { best = (v, page) }
                 }
             }

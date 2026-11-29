@@ -8,7 +8,7 @@ import TelegramPresentationData
 import AccountContext
 
 /// Avragram version of the iPhone app (shown in the hub).
-public let avragramIOSVersion = "1.20.10"
+public let avragramIOSVersion = "2.0.0"
 
 struct AvraHubView: View {
     let context: AccountContext
