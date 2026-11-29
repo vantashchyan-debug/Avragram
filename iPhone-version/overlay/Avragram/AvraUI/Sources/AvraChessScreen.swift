@@ -22,6 +22,12 @@ final class AvraChessGame: ObservableObject {
     @Published private(set) var statusText = ""
     @Published var level: Int
     @Published private(set) var humanColor = 1
+    /// A square whose piece is shown elsewhere (the time-stop scene); -1 shows all.
+    @Published var hiddenSquare = -1
+    /// The board's frame in window coordinates, for the time-stop scene.
+    var boardFrame: CGRect = .zero
+    private var fxRunning = false
+    private var afterFx: [() -> Void] = []
 
     private(set) var board = AvraChessBoard()
     private let ai = AvraChessAi()
@@ -98,7 +104,7 @@ final class AvraChessGame: ObservableObject {
 
     func pieces() -> [AvraPiece] {
         var out: [AvraPiece] = []
-        for s in 0..<64 where squares[s] != 0 { out.append(AvraPiece(id: ids[s], square: s, piece: squares[s])) }
+        for s in 0..<64 where squares[s] != 0 && s != hiddenSquare { out.append(AvraPiece(id: ids[s], square: s, piece: squares[s])) }
         return out
     }
 
@@ -143,7 +149,10 @@ final class AvraChessGame: ObservableObject {
                 let reply = self.ai.think(snapshot, level: lvl)
                 DispatchQueue.main.async {
                     self.thinking = false
-                    if reply != 0 && snapshot.key == self.board.key { self.apply(reply) } else { self.refresh() }
+                    let go = {
+                        if reply != 0 && snapshot.key == self.board.key { self.apply(reply) } else { self.refresh() }
+                    }
+                    if self.fxRunning { self.afterFx.append(go) } else { go() }
                 }
             }
         }
@@ -177,6 +186,38 @@ final class AvraChessGame: ObservableObject {
         else { AvraChessStyle.play(.move) }
         if board.status() != .ongoing { AvraChessStyle.play(.end) }
         refresh()
+        if board.inCheck && AvraChessStyle.epic { timeStop() }
+    }
+
+    /// Check or mate: the attacking king stops time.
+    private func timeStop() {
+        let mate = board.status() == .mate
+        let attacker = -board.side
+        let ks = board.kingSquare(attacker), ts = board.kingSquare(board.side)
+        guard ks >= 0, ts >= 0, boardFrame.width > 0 else { return }
+        let key = board.key
+        fxRunning = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            guard self.board.key == key else { self.fxEnded(); return }
+            let cell = self.boardFrame.width / 8
+            let flipped = self.humanColor == -1
+            func pt(_ s: Int) -> CGPoint {
+                let f = s & 7, r = s >> 3
+                let col = flipped ? 7 - f : f, row = flipped ? r : 7 - r
+                return CGPoint(x: self.boardFrame.minX + (CGFloat(col) + 0.5) * cell, y: self.boardFrame.minY + (CGFloat(row) + 0.5) * cell)
+            }
+            AvraTimeStop.play(king: pt(ks), target: pt(ts), cell: cell, kingPiece: 6 * attacker, mate: mate,
+                              hide: { [weak self] h in self?.hiddenSquare = h ? ks : -1 },
+                              onEnd: { [weak self] in self?.fxEnded() })
+        }
+    }
+
+    private func fxEnded() {
+        fxRunning = false
+        let list = afterFx
+        afterFx = []
+        list.forEach { $0() }
     }
 
     /// Shows a position (game review); no moves can be made.
@@ -352,6 +393,11 @@ struct AvraChessBoardView: View {
             }
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: 10))
+            .background(GeometryReader { g in
+                Color.clear
+                    .onAppear { game.boardFrame = g.frame(in: .global) }
+                    .onChange(of: g.frame(in: .global)) { game.boardFrame = $0 }
+            })
         }
         .aspectRatio(1, contentMode: .fit)
     }
@@ -474,6 +520,7 @@ struct AvraChessScreen: View {
             .padding(16)
         }
         .background(theme.backgroundColor.ignoresSafeArea())
+        .onDisappear { AvraTimeStop.cancel() }
         .sgNavigationTitle("AvraChess")
     }
 }

@@ -403,6 +403,8 @@ Actual:
     <string name="AvraChessAccept">Accept</string>
     <string name="AvraChessAcceptDraw">Accept draw</string>
     <string name="AvraChessAnimate">Animate moves</string>
+    <string name="AvraChessEpic">Epic check and mate</string>
+    <string name="AvraChessTimeResumes">…and time moves again</string>
     <string name="AvraChessAutoQueen">Always promote to a queen</string>
     <string name="AvraChessBehaviour">Game</string>
     <string name="AvraChessBishop">Bishop</string>

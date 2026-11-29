@@ -155,6 +155,11 @@ public final class ChessStyle {
         return getBool("animate", true);
     }
 
+    /** Check and mate play the "time stop" scene. */
+    public static boolean epic() {
+        return getBool("epic", true);
+    }
+
     public static boolean autoQueen() {
         return getBool("autoQueen", false);
     }

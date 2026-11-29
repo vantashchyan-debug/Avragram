@@ -69,9 +69,14 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
     private boolean userFlip, flipAnimated;
     private TextView[] barViews;
 
+    // the time-stop scene on check / mate
+    private boolean fxRunning, destroyed;
+    private long fxKey;
+
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
+            if (fxRunning) localTick = System.currentTimeMillis(); // time is stopped: the clocks too
             updateClocks();
             AndroidUtilities.runOnUIThread(this, 200);
         }
@@ -185,6 +190,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
     public boolean onFragmentCreate() {
         ChessNet.addListener(this);
         ChessSound.preload();
+        ChessTimeStop.preload();
         if (mode == MODE_ONLINE) {
             ChessNet.Game g = ChessNet.get(gameId);
             if (g == null) return false;
@@ -197,6 +203,8 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
     @Override
     public void onFragmentDestroy() {
         ChessNet.removeListener(this);
+        destroyed = true;
+        ChessTimeStop.cancel();
         AndroidUtilities.cancelRunOnUIThread(ticker);
         saveLocal();
         super.onFragmentDestroy();
@@ -217,6 +225,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
     public void onPause() {
         super.onPause();
         if (gameId != null && gameId.equals(ChessNet.openGameId)) ChessNet.openGameId = null;
+        ChessTimeStop.cancel();
         AndroidUtilities.cancelRunOnUIThread(ticker);
         saveLocal();
     }
@@ -312,6 +321,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         fragmentView = scroll;
         applyColors();
         refresh(false);
+        fxKey = board.key;
         if (mode == MODE_BOT && board.side != humanColor) AndroidUtilities.runOnUIThread(this::botMove, 400);
         return fragmentView;
     }
@@ -408,6 +418,10 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         }
         boardView.setFlipped((bottomColor == ChessBoard.BLACK) != userFlip, flipAnimated);
         boardView.setBoard(board, animate);
+        if (animate && board.key != fxKey) {
+            fxKey = board.key;
+            timeStop();
+        }
         boolean over = isOver();
         if (over) boardView.setControls(2);
         else if (mode == MODE_LOCAL) boardView.setControls(0);
@@ -673,7 +687,33 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         else ChessSound.play(ChessSound.MOVE);
     }
 
+    /** Check or mate just appeared on the board: the attacking king stops time. */
+    private void timeStop() {
+        if (!ChessStyle.epic() || board.moveCount() == 0 || !board.inCheck()) return;
+        final boolean mate = board.status() == ChessBoard.MATE;
+        final int attacker = -board.side;
+        final int kingSq = board.kingSquare(attacker), targetSq = board.kingSquare(board.side);
+        if (kingSq < 0 || targetSq < 0) return;
+        final long key = board.key;
+        fxRunning = true;
+        AndroidUtilities.runOnUIThread(() -> {
+            if (destroyed || fragmentView == null || board.key != key) {
+                fxEnded();
+                return;
+            }
+            ChessTimeStop.play(getParentActivity(), new View[]{fragmentView, actionBar}, boardView, kingSq,
+                    ChessBoard.KING * attacker, targetSq, mate, this::fxEnded);
+        }, ChessStyle.animate() ? 300 : 0);
+    }
+
+    private void fxEnded() {
+        fxRunning = false;
+        localTick = System.currentTimeMillis();
+        if (!destroyed && mode == MODE_BOT && !isOver() && board.side != humanColor) botMove();
+    }
+
     private void botMove() {
+        if (fxRunning) return; // continues when the scene ends
         if (mode != MODE_BOT || isOver() || board.side == humanColor || thinking) return;
         thinking = true;
         refresh(false);

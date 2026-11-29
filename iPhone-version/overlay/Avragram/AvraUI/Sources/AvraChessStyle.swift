@@ -28,6 +28,12 @@ enum AvraChessStyle {
         set { UserDefaults.standard.set(newValue, forKey: "avra.chess.sound") }
     }
 
+    /// Check and mate play the time-stop scene.
+    static var epic: Bool {
+        get { UserDefaults.standard.object(forKey: "avra.chess.epic") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "avra.chess.epic") }
+    }
+
     static func color(_ v: UInt32) -> Color {
         Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
@@ -69,6 +75,7 @@ struct AvraChessSettingsScreen: View {
     @State var board = AvraChessStyle.board
     @State var pieces = AvraChessStyle.pieceSet
     @State var sound = AvraChessStyle.sound
+    @State var epic = AvraChessStyle.epic
 
     var body: some View {
         Form {
@@ -98,6 +105,10 @@ struct AvraChessSettingsScreen: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: sound) { AvraChessStyle.sound = $0; AvraChessStyle.play(.move) }
+            }
+            Section {
+                Toggle("Эпичный шах и мат", isOn: $epic)
+                    .onChange(of: epic) { AvraChessStyle.epic = $0 }
             }
         }
         .sgNavigationTitle("Оформление шахмат")

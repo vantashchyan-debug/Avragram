@@ -6,7 +6,7 @@ import SwiftUI
 /// everything (no account needed). Used only by the simulator workflow; never triggered otherwise.
 enum AvraDemo {
     static let screens = ["fun", "chess", "chess2", "chessSettings", "review", "sea", "seaBattle", "blast", "snake", "drop", "run", "bird", "g2048",
-                          "calc", "soundpad", "voice", "intro", "online", "seaOnline", "privacy"]
+                          "calc", "soundpad", "voice", "intro", "online", "seaOnline", "privacy", "timestop"]
 
     private static var host: UIViewController?
 
@@ -47,6 +47,7 @@ enum AvraDemo {
         case "fun": AvraDemoFun()
         case "chess": AvraChessScreen(level: 1)
         case "chess2": AvraChessScreen(level: 0, twoPlayers: true)
+        case "timestop": AvraDemoTimeStop()
         case "chessSettings": AvraChessSettingsScreen()
         case "review": AvraChessReviewScreen(moves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "f3g5", "d7d5", "e4d5", "f6d5", "g5f7", "e8f7", "d1f3", "f7e6"])
         case "sea": AvraSeaScreen(level: 2)
@@ -110,5 +111,28 @@ struct AvraDemoSeaBattle: View {
 
     var body: some View {
         AvraSeaScreenBody(game: game)
+    }
+}
+
+/// A quick mate on a two-player board, to film the time-stop scene in CI.
+struct AvraDemoTimeStop: View {
+    @StateObject var game = AvraChessGame(level: 0, twoPlayers: true)
+
+    var body: some View {
+        VStack {
+            Spacer()
+            AvraChessBoardView(game: game).padding(8)
+            Spacer()
+        }
+        .background(Color(white: 0.1).ignoresSafeArea())
+        .onAppear {
+            let moves = [(13, 21), (52, 36), (14, 30), (59, 31)] // f3 e5 g4 Qh4#
+            for (i, m) in moves.enumerated() {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 + Double(i) * 0.5) {
+                    NSLog("[Avra] demo move %d", i)
+                    game.tryMove(from: m.0, to: m.1)
+                }
+            }
+        }
     }
 }
