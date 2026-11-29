@@ -111,7 +111,7 @@ public final class AvraPair {
             p.since = o.optLong("t");
             p.bannerHidden = o.optBoolean("b");
             p.deadline = o.optLong("dl");
-            p.inviter = o.optBoolean("iv");
+            p.inviter = o.optBoolean("iv", p.state == OUT); // pairs saved by 1.20.x had no flag
             p.lastHeard = o.optLong("lh", p.since);
             return p;
         }
