@@ -66,6 +66,16 @@ if [ -d "$HERE/overlay" ] && [ -n "$(ls -A "$HERE/overlay")" ]; then
   cp -R "$HERE/overlay/." "$SG/"
 fi
 
+# 4b. Postbox only lets listed packages depend on it: add Avragram's
+python3 - "$SG" <<'PY'
+import os, sys
+p = os.path.join(sys.argv[1], "submodules/Postbox/BUILD")
+s = open(p).read()
+if '"//Avragram/AvraUI",' not in s:
+    s = s.replace('        "//Telegram",\n', '        "//Telegram",\n        "//Avragram/AvraUI",\n', 1)
+    open(p, "w").write(s)
+PY
+
 # 5. Patches to Swiftgram / Telegram code
 shopt -s nullglob
 for p in "$HERE"/patches/*.patch; do
