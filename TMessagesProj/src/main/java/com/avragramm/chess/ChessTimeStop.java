@@ -378,11 +378,12 @@ public final class ChessTimeStop {
         // ---- colour of the stopped world ----
 
         private static final float[] ID = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0};
-        // neon violet: R = 60 + 0.9 L, G = 10 + 0.35 L, B = 120 + 0.55 L, L = 0.3 R + 0.55 G + 0.15 B
+        // deep neon violet whatever the board colours: R = 25 + 0.5 L, G = 5 + 0.22 L, B = 60 + 0.62 L,
+        // L = 0.3 R + 0.55 G + 0.15 B (white turns into violet, black into near-black indigo)
         private static final float[] NEON = {
-                0.27f, 0.495f, 0.135f, 0, 60,
-                0.105f, 0.1925f, 0.0525f, 0, 10,
-                0.165f, 0.3025f, 0.0825f, 0, 120,
+                0.15f, 0.275f, 0.075f, 0, 25,
+                0.066f, 0.121f, 0.033f, 0, 5,
+                0.186f, 0.341f, 0.093f, 0, 60,
                 0, 0, 0, 1, 0};
 
         private ColorMatrixColorFilter filter(float p) {
