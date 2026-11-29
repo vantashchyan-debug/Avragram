@@ -1,0 +1,107 @@
+diff --git a/submodules/Display/Source/Font.swift b/submodules/Display/Source/Font.swift
+index e53d8ae6..85266059 100644
+--- a/submodules/Display/Source/Font.swift
++++ b/submodules/Display/Source/Font.swift
+@@ -165,6 +165,11 @@ public struct Font {
+         if let cachedFont = self.cache.get(key) {
+             return cachedFont
+         }
++        // Avragram: the font chosen in Avragram → Appearance replaces the system one
++        if design == .regular || design == .round, let font = AvraFontOverride.font(size, weight: weight.weight, italic: traits.contains(.italic)) {
++            self.cache.set(font, key: key)
++            return font
++        }
+         if #available(iOS 13.0, *), design != .camera {
+             let descriptor: UIFontDescriptor
+             if #available(iOS 14.0, *) {
+@@ -289,18 +294,22 @@ public struct Font {
+     }
+     
+     public static func regular(_ size: CGFloat) -> UIFont {
++        if let font = AvraFontOverride.font(size, weight: .regular, italic: false) { return font }
+         return UIFont.systemFont(ofSize: size)
+     }
+     
+     public static func medium(_ size: CGFloat) -> UIFont {
++        if let font = AvraFontOverride.font(size, weight: .medium, italic: false) { return font }
+         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.medium)
+     }
+     
+     public static func semibold(_ size: CGFloat) -> UIFont {
++        if let font = AvraFontOverride.font(size, weight: .semibold, italic: false) { return font }
+         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.semibold)
+     }
+     
+     public static func bold(_ size: CGFloat) -> UIFont {
++        if let font = AvraFontOverride.font(size, weight: .bold, italic: false) { return font }
+         if #available(iOS 8.2, *) {
+             return UIFont.boldSystemFont(ofSize: size)
+         } else {
+@@ -368,3 +377,67 @@ public extension NSAttributedString {
+         self.init(string: string, attributes: attributes)
+     }
+ }
++
++
++// MARK: Avragram fonts
++
++/// The interface font picked in Avragram → Appearance (UserDefaults "avra.font.family"). The fonts are
++/// bundled as avra_*.ttf and registered for this process only. Read once per launch.
++public enum AvraFontOverride {
++    private final class Store {
++        private var lock = pthread_rwlock_t()
++        private var fonts: [String: UIFont] = [:]
++
++        init() {
++            pthread_rwlock_init(&self.lock, nil)
++        }
++
++        func get(_ key: String) -> UIFont? {
++            pthread_rwlock_rdlock(&self.lock)
++            let font = self.fonts[key]
++            pthread_rwlock_unlock(&self.lock)
++            return font
++        }
++
++        func set(_ font: UIFont, key: String) {
++            pthread_rwlock_wrlock(&self.lock)
++            self.fonts[key] = font
++            pthread_rwlock_unlock(&self.lock)
++        }
++    }
++
++    private static let store = Store()
++
++    public static let family: String? = {
++        if let urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) {
++            for url in urls where url.lastPathComponent.hasPrefix("avra_") {
++                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
++            }
++        }
++        guard let name = UserDefaults.standard.string(forKey: "avra.font.family"), !name.isEmpty else {
++            return nil
++        }
++        // only a family that really got registered: never fall back to a random font
++        return UIFont.familyNames.contains(name) ? name : nil
++    }()
++
++    public static func font(_ size: CGFloat, weight: UIFont.Weight, italic: Bool) -> UIFont? {
++        guard let family = AvraFontOverride.family else {
++            return nil
++        }
++        let key = "\(size)_\(weight.rawValue)_\(italic)"
++        if let font = self.store.get(key) {
++            return font
++        }
++        var descriptor = UIFontDescriptor(fontAttributes: [
++            .family: family,
++            .traits: [UIFontDescriptor.TraitKey.weight: weight]
++        ])
++        if italic, let italicDescriptor = descriptor.withSymbolicTraits(.traitItalic) {
++            descriptor = italicDescriptor
++        }
++        let font = UIFont(descriptor: descriptor, size: size)
++        self.store.set(font, key: key)
++        return font
++    }
++}

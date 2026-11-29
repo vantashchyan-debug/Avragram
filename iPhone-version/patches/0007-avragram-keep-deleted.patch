@@ -1,0 +1,24 @@
+diff --git a/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift b/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift
+index 720becb2..39e5bd4f 100644
+--- a/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift
++++ b/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift
+@@ -385,10 +385,19 @@ struct AccountMutableState {
+     }
+ 
+     mutating func deleteMessagesWithGlobalIds(_ globalIds: [Int32]) {
++        // Avragram: keep messages deleted by others
++        if AvraKeepDeleted.enabled {
++            AvraKeepDeleted.remember(globalIds: globalIds)
++            return
++        }
+         self.addOperation(.DeleteMessagesWithGlobalIds(globalIds))
+     }
+     
+     mutating func deleteMessages(_ messageIds: [MessageId]) {
++        if AvraKeepDeleted.enabled {
++            AvraKeepDeleted.remember(messageIds: messageIds)
++            return
++        }
+         self.addOperation(.DeleteMessages(messageIds))
+     }
+     

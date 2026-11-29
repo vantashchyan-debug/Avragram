@@ -1,0 +1,14 @@
+diff --git a/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift b/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift
+index b3052428..720becb2 100644
+--- a/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift
++++ b/submodules/TelegramCore/Sources/Account/AccountIntermediateState.swift
+@@ -360,7 +360,8 @@ struct AccountMutableState {
+     }
+     
+     mutating func addMessages(_ messages: [StoreMessage], location: AddMessagesLocation) {
+-        self.addOperation(.AddMessages(messages, location))
++        // Avragram: hidden game messages and muted people never reach the store
++        self.addOperation(.AddMessages(avraFilterHiddenMessages(messages), location))
+     }
+     
+     mutating func addScheduledMessages(_ messages: [StoreMessage]) {

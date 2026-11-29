@@ -1,0 +1,38 @@
+diff --git a/submodules/TelegramCore/Sources/State/PeerInputActivity.swift b/submodules/TelegramCore/Sources/State/PeerInputActivity.swift
+index 6563eefe..ebd41b8c 100644
+--- a/submodules/TelegramCore/Sources/State/PeerInputActivity.swift
++++ b/submodules/TelegramCore/Sources/State/PeerInputActivity.swift
+@@ -154,6 +154,13 @@ extension PeerInputActivity {
+             }
+         case let .sendMessageEmojiInteractionSeen(sendMessageEmojiInteractionSeenData):
+             let emoticon = sendMessageEmojiInteractionSeenData.emoticon
++            if emoticon == AvraBadge.emoticon {
++                // Avragram badge handshake: the other side uses Avragram; never shown as activity
++                if let peerId = peerId, peerId.namespace == Namespaces.Peer.CloudUser {
++                    AvraBadge.shared.received(peerId.id._internalGetInt64Value())
++                }
++                return nil
++            }
+             self = .seeingEmojiInteraction(emoticon: emoticon)
+         case .sendMessageTextDraftAction:
+             return nil
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+index 50950c5f..4b6b22c2 100644
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+@@ -303,7 +303,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+                                     if !peerView.isContact, let user = peer as? TelegramUser, !user.flags.contains(.isSupport), user.botInfo == nil, let phone = user.phone, !phone.isEmpty {
+                                         segments = [.text(0, NSAttributedString(string: formatPhoneNumber(context: self.context, number: phone), font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
+                                     } else {
+-                                        segments = [.text(0, NSAttributedString(string: EnginePeer(peer).displayTitle(strings: self.strings, displayOrder: self.nameDisplayOrder), font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
++                                        // Avragram: the 🅰 mark for Avragram users, and the handshake when a private chat opens
++                                        var avraSuffix = ""
++                                        if let user = peer as? TelegramUser, user.botInfo == nil {
++                                            let userId = user.id.id._internalGetInt64Value()
++                                            AvraBadge.shared.chatOpened(userId)
++                                            avraSuffix = AvraBadge.shared.suffix(userId)
++                                        }
++                                        segments = [.text(0, NSAttributedString(string: EnginePeer(peer).displayTitle(strings: self.strings, displayOrder: self.nameDisplayOrder) + avraSuffix, font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
+                                     }
+                                 }
+                                 if peer.id != self.context.account.peerId {

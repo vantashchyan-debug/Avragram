@@ -1,0 +1,62 @@
+diff --git a/submodules/TelegramUI/BUILD b/submodules/TelegramUI/BUILD
+index 767fd286..33143cc0 100644
+--- a/submodules/TelegramUI/BUILD
++++ b/submodules/TelegramUI/BUILD
+@@ -7,6 +7,7 @@ load(
+ )
+ 
+ sgdeps = [
++    "//Avragram/AvraUI:AvraUI",
+     "//Swiftgram/SGSettingsUI:SGSettingsUI",
+     "//Swiftgram/SGConfig:SGConfig",
+     "//Swiftgram/SGAPIWebSettings:SGAPIWebSettings",
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index fe72c3ad..85ccbd2f 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -1,4 +1,5 @@
+ // MARK: Swiftgram
++import AvraUI
+ import StoreKit
+ import SGIAP
+ import SGAPI
+@@ -1477,6 +1478,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+             self.contextValue = context
+             if let context = context {
+                 setupLegacyComponents(context: context.context)
++                AvraOnline.attach(context: context.context) // Avragram: online games, mute
+                 let isReady = context.isReady.get()
+                 contextReadyDisposable.set((isReady
+                 |> filter { $0 }
+@@ -1908,6 +1910,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+ 
+         self.mainWindow?.updateDeviceMetrics()
+         self.window?.makeKeyAndVisible()
++        if let window = self.window {
++            AvraIntro.show(in: window) // Avragram: launch video
++        }
+ 
+         for context in connectionOptions.urlContexts {
+             let url = context.url
+diff --git a/submodules/TelegramUI/Sources/OpenUrl.swift b/submodules/TelegramUI/Sources/OpenUrl.swift
+index 7427ad83..49d84213 100644
+--- a/submodules/TelegramUI/Sources/OpenUrl.swift
++++ b/submodules/TelegramUI/Sources/OpenUrl.swift
+@@ -1,5 +1,6 @@
+ import UndoUI
+ //
++import AvraUI
+ import ContactListUI
+ import Foundation
+ import Display
+@@ -366,6 +367,10 @@ private func makeTelegramUrl(_ path: String, queryItems: [URLQueryItem] = []) ->
+ }
+ 
+ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void) {
++    // Avragram: the link inside an AvraChess / AvraSea card opens the game instead of the browser
++    if AvraOnline.openCard(url: url, context: context, navigationController: navigationController) {
++        return
++    }
+     // A login part hides the host a link opens (see `externalUrlWithLoginPart`). Every external link leaves through
+     // here, whoever opens it, so here it is confirmed, unless a prompt that showed the real host was just accepted.
+     if let loginPartUrl = externalUrlWithLoginPart(url), !consumeLoginPartConfirmation(loginPartUrl) {

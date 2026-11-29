@@ -1,0 +1,31 @@
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+index 2889758c..08ee40c7 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+@@ -758,12 +758,24 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox:
+     return combineLatest(signals)
+ }
+ 
++// Avragram: /calc"…" in an outgoing text is replaced by its result before sending
++private func avraCalcProcess(_ messages: [EnqueueMessage]) -> [EnqueueMessage] {
++    return messages.map { message -> EnqueueMessage in
++        if case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets) = message, let updated = AvraCalcCommand.process(text) {
++            let kept = attributes.filter { !($0 is TextEntitiesMessageAttribute) }
++            return .message(text: updated, attributes: kept, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
++        }
++        return message
++    }
++}
++
+ public func enqueueMessages(account: Account, peerId: PeerId, messages: [EnqueueMessage]) -> Signal<[MessageId?], NoError> {
++    let avraMessages = avraCalcProcess(messages)
+     let signal: Signal<[(Bool, EnqueueMessage)], NoError>
+     if let transformOutgoingMessageMedia = account.transformOutgoingMessageMedia {
+-        signal = opportunisticallyTransformOutgoingMedia(network: account.network, postbox: account.postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messages: messages, userInteractive: true)
++        signal = opportunisticallyTransformOutgoingMedia(network: account.network, postbox: account.postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messages: avraMessages, userInteractive: true)
+     } else {
+-        signal = .single(messages.map { (false, $0) })
++        signal = .single(avraMessages.map { (false, $0) })
+     }
+     return signal
+     |> mapToSignal { messages -> Signal<[MessageId?], NoError> in

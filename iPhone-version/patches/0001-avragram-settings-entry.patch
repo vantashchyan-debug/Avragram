@@ -1,0 +1,44 @@
+diff --git a/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift b/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
+index 5240c482..54ad055f 100644
+--- a/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
++++ b/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
+@@ -182,7 +182,7 @@ func sgPeerInfoSettingsItems(context: AccountContext, paymentsEnabled: Bool, pre
+             interaction.openSettings(.swiftgramPro)
+         }))
+     }
+-    items.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "Swiftgram", icon: PresentationResourcesSettings.swiftgram, action: {
++    items.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "Avragram", icon: PresentationResourcesSettings.swiftgram, action: {
+         interaction.openSettings(.swiftgram)
+     }))
+     return items
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
+index 345ba82f..31f47928 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
+@@ -3,6 +3,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+ # MARK: Swiftgram
+ sgdeps = [
+     "//Swiftgram/SGSettingsUI:SGSettingsUI",
++    "//Avragram/AvraUI:AvraUI",
+     "//Swiftgram/SGStrings:SGStrings",
+     "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
+ 
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+index 446979e1..33d7c0ff 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+@@ -1,4 +1,5 @@
+ import SGStrings
++import AvraUI
+ import SGSettingsUI
+ import Foundation
+ import UIKit
+@@ -55,7 +56,7 @@ extension PeerInfoScreenNode {
+         }
+         switch section {
+         case .swiftgram:
+-            self.controller?.push(sgSettingsController(context: self.context))
++            self.controller?.push(avragramSettingsController(context: self.context)) // Avragram
+         case .swiftgramPro:
+             if self.context.sharedContext.immediateSGStatus.status > 1 {
+                 self.controller?.push(self.context.sharedContext.makeSGProController(context: self.context))

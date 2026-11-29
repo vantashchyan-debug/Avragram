@@ -35,6 +35,7 @@ API_KEYS*
 
 # Debug / share artifacts
 **.patch
+!iPhone-version/patches/*.patch
 **.sqlite
 *.db
 *-shm

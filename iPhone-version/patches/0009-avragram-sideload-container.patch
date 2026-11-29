@@ -1,0 +1,28 @@
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index 85ccbd2f..09ba1838 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -600,7 +600,14 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+             BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
+         })
+         NSLog("[SG.Launch] Resolving app-group container") // MARK: Swiftgram
+-        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
++        var maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
++        if maybeAppGroupUrl == nil, let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
++            // Avragram: installed with a free Apple ID (SideStore, Impactor) there may be no app group;
++            // keep all data inside the app instead of stopping at "Error 2" on a black screen
++            let fallback = support.appendingPathComponent("AvragramGroup", isDirectory: true)
++            try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true, attributes: nil)
++            maybeAppGroupUrl = fallback
++        }
+         NSLog("[SG.Launch] App-group container resolved: \(maybeAppGroupUrl != nil)") // MARK: Swiftgram
+         
+         let buildConfig = BuildConfig(baseAppBundleId: baseAppBundleId)
+@@ -725,6 +732,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         )
+         
+         guard let appGroupUrl = maybeAppGroupUrl else {
++            self.window?.makeKeyAndVisible() // Avragram: show the error instead of a black screen
+             self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
+             return true
+         }
