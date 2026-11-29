@@ -11536,6 +11536,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
+        com.avragramm.AvraPair.onTyping(currentAccount, dialogId, action); // Avragram: trusted pair
         final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
         if (dialogId == selfId) {
             return false;
@@ -12082,6 +12083,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         Timer.Task t1 = Timer.start(loaderLogger, "processLoadedMessages");
         if (dialogId > 0 && messagesRes.messages != null) com.avragramm.chess.ChessNet.filterLoaded(messagesRes.messages); // Avragram: hidden AvraChess moves
+        if (messagesRes.messages != null) com.avragramm.AvraMod.filterLoaded(currentAccount, messagesRes.messages); // Avragram: developer mute
         if (mode == 0 && messagesRes.messages != null) {
             checkDialogRepliedMessages(dialogId, messagesRes.messages);
         }
@@ -18810,6 +18812,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 if (baseUpdate instanceof TL_update.TL_updateNewMessage && com.avragramm.AvraMute.intercept(currentAccount, message)) {
                     continue; // Avragram: muted person — deleted for both, never shown
+                }
+                if (com.avragramm.AvraMod.hideIncoming(currentAccount, message)) {
+                    continue; // Avragram: muted by the developer — hidden in every chat
                 }
                 if (newMessageCallback != null && newMessageCallback.onMessageReceived(message)) {
                     newMessageCallback = null;

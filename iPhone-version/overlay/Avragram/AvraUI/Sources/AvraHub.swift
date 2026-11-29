@@ -8,7 +8,7 @@ import TelegramPresentationData
 import AccountContext
 
 /// Avragram version of the iPhone app (shown in the hub).
-public let avragramIOSVersion = "1.0.0"
+public let avragramIOSVersion = "1.20.10"
 
 struct AvraHubView: View {
     let context: AccountContext
@@ -45,21 +45,6 @@ struct AvraHubView: View {
                     }
                     row("🌐", "AvraChess онлайн", "С другом через личку, рейтинг Эло, играет и с Android") {
                         navigation?.push(title: "AvraChess онлайн") { AvraChessOnlineScreen() }
-                    }
-                    row("🚢", "Морской бой", "Против бота: Юнга, Боцман, Адмирал") {
-                        navigation?.push(title: "Морской бой") { AvraSeaScreen(level: 1) }
-                    }
-                    row("⚓", "Морской бой онлайн", "С другом, честная игра с проверкой расстановки") {
-                        navigation?.push(title: "Морской бой онлайн") { AvraSeaOnlineLobby() }
-                    }
-                    ForEach(AvraGameKind.allCases) { g in
-                        let best = AvraScores.bestAny(g)
-                        row(g.emoji, g.title, (best > 0 ? "Рекорд \(best) · " : "") + g.info) {
-                            navigation?.push(title: g.title) { AvraGameScreenFor(kind: g) }
-                        }
-                    }
-                    row("🧮", "Калькулятор", "Инженерный: скобки, память, x!, √, sin, ln") {
-                        navigation?.push(title: "Калькулятор") { AvraCalculatorScreen() }
                     }
                     row("📨", "Спам", "Отправить сообщение несколько раз в выбранный чат") {
                         navigation?.push(title: "Спам") { AvraSpamScreen(context: context) }

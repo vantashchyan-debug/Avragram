@@ -46,6 +46,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
 
     private final int mode;
     private int level = 1;
+    private com.avragramm.games.AvraGameChat gameChat;
     /** Bot game: your color. */
     private int humanColor = ChessBoard.WHITE;
     /** Local clocks for bot / two-player games: -1 = no clock. */
@@ -202,6 +203,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
 
     @Override
     public void onFragmentDestroy() {
+        if (gameChat != null) gameChat.detach();
         ChessNet.removeListener(this);
         destroyed = true;
         ChessTimeStop.cancel();
@@ -248,6 +250,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
+                if (gameChat != null && gameChat.onMenu(id)) return;
                 if (id == -1) {
                     finishFragment();
                 } else if (id == MENU_FLIP) {
@@ -261,6 +264,8 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
             }
         });
         ActionBarMenu menu = actionBar.createMenu();
+        ChessNet.Game chatGame = mode == MODE_ONLINE ? game() : null;
+        gameChat = com.avragramm.games.AvraGameChat.attach(this, menu, currentAccount, chatGame != null ? chatGame.peer : 0);
         menu.addItem(MENU_FLIP, R.drawable.msg_switch);
         menu.addItem(MENU_SETTINGS, R.drawable.msg_settings);
 
@@ -451,18 +456,17 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
             return g == null ? "" : ChessNet.tcTitle(g.tc) + " · " + getString(R.string.AvraChessRated);
         }
         String clock = localTc >= 0 ? " · " + ChessNet.tcTitle(localTc) : "";
-        if (mode == MODE_BOT) return formatString(R.string.AvraChessBotLevel, getString(LEVEL_NAMES[level]), ChessAi.LEVEL_RATING[level]) + clock;
+        if (mode == MODE_BOT) return formatString(R.string.AvraChessBotLevel, getString(ChessBot.NAMES[ChessBot.clamp(level)]), ChessBot.RATING[ChessBot.clamp(level)]) + clock;
         return getString(R.string.AvraChessLocal) + clock;
     }
 
-    public static final int[] LEVEL_NAMES = {R.string.AvraChessLevel0, R.string.AvraChessLevel1, R.string.AvraChessLevel2, R.string.AvraChessLevel3};
 
     private String nameOf(int color) {
         String side = getString(color == 1 ? R.string.AvraChessWhite : R.string.AvraChessBlack);
         if (mode == MODE_LOCAL) return side;
         if (mode == MODE_BOT) {
             if (color == humanColor) return getString(R.string.AvraChessYou);
-            return "🤖 AvraBot · " + getString(LEVEL_NAMES[level]);
+            return (ChessBot.usesStockfish(level) ? "🐟 Stockfish · " : "🤖 AvraBot · ") + getString(ChessBot.NAMES[ChessBot.clamp(level)]);
         }
         ChessNet.Game g = game();
         if (g == null) return side;
@@ -484,7 +488,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
             }
             s.append("  ");
         } else if (mode == MODE_BOT && color != humanColor) {
-            s.append(ChessAi.LEVEL_RATING[level]).append("  ");
+            s.append(ChessBot.RATING[ChessBot.clamp(level)]).append("  ");
         }
         // pieces this color has taken
         int[] start = {0, 8, 2, 2, 2, 1, 1};
@@ -750,7 +754,7 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         final ChessBoard snapshot = board.copy();
         final int lvl = level;
         aiQueue.postRunnable(() -> {
-            int m = ai.think(snapshot, lvl);
+            int m = ChessBot.think(ai, snapshot, lvl);
             AndroidUtilities.runOnUIThread(() -> {
                 thinking = false;
                 if (fragmentView == null || isOver() || board.side == humanColor || board.key != snapshot.key) {

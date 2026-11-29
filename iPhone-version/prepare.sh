@@ -16,6 +16,10 @@ cfg = json.load(open(os.path.join(sg, "build-system/appstore-configuration.json"
 cfg["api_id"] = os.environ["AVRA_API_ID"]
 cfg["api_hash"] = os.environ["AVRA_API_HASH"]
 cfg.setdefault("sg_config", "")  # Swiftgram's own server settings: none for Avragram
+# Sideloaded with a free Apple ID (SideStore, Impactor) the app has no iCloud / Siri entitlements:
+# CloudKit throws an exception right after launch (crash ~1 s in, after the intro) and Siri asserts.
+cfg["enable_icloud"] = False
+cfg["enable_siri"] = False
 json.dump(cfg, open(os.path.join(sg, "build-system/avragram-configuration.json"), "w"), indent=2)
 PY
 

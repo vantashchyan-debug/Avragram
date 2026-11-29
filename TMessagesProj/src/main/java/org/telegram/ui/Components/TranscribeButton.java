@@ -212,6 +212,10 @@ public class TranscribeButton {
             return;
         }
         clickedToOpen = false;
+        if (!shouldBeOpen && com.avragramm.AvraTranscribe.interceptTap(parent.getMessageObject())) { // Avragram: offline model
+            pressed = false;
+            return;
+        }
         boolean processClick, toOpen = !shouldBeOpen;
         if (!shouldBeOpen) {
             processClick = !loading;
@@ -660,6 +664,11 @@ public class TranscribeButton {
             (transcribeOperationsById != null && messageObject != null && messageObject.messageOwner != null && transcribeOperationsById.containsKey(messageObject.messageOwner.voiceTranscriptionId)) ||
             messageObject != null && VoiceRecognitionController.getInstance().isRecognizing(messageObject.getDialogId(), messageObject.getId())
         );
+    }
+
+    /** Avragram: speech to text from the message menu (same path as the button). */
+    public static void avraTranscribe(MessageObject messageObject, boolean open, ChatMessageCell.ChatMessageCellDelegate delegate) {
+        transcribePressed(messageObject, open, delegate);
     }
 
     private static void transcribePressed(MessageObject messageObject, boolean open, ChatMessageCell.ChatMessageCellDelegate delegate) {

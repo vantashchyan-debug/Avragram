@@ -193,9 +193,9 @@ public class AvraChessActivity extends UniversalFragment implements ChessNet.Lis
     }
 
     private void pickBot() {
-        CharSequence[] levels = new CharSequence[ChessAi.LEVELS];
+        CharSequence[] levels = new CharSequence[ChessBot.LEVELS];
         for (int i = 0; i < levels.length; i++) {
-            levels[i] = "🤖 " + getString(AvraChessGameActivity.LEVEL_NAMES[i]) + " · ~" + ChessAi.LEVEL_RATING[i];
+            levels[i] = (ChessBot.usesStockfish(i) ? "🐟 " : "🤖 ") + getString(ChessBot.NAMES[i]) + " · ~" + ChessBot.RATING[i];
         }
         new AlertDialog.Builder(getContext()).setTitle(getString(R.string.AvraChessPickLevel)).setItems(levels, (d, lvl) ->
                 pickColor(color -> pickClock(tc -> {

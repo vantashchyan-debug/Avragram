@@ -38,8 +38,9 @@ import java.util.Random;
  * a yellow frame locks onto the mated king, the king drops on it with a road roller, a MUDA / ORA fist barrage,
  * the final blow drives the mated king into the floor and time moves again.
  * <p>
- * Sounds: res/raw/chess_tsx_za + chess_tsx_rr when present (a local build adds them; they are not in the
- * repository), otherwise the synthesised chess_ts_* sounds. The timeline follows the chess_tsx_rr recording.
+ * Sounds: the user's own files (Avragram → Fun → Secret animation), else res/raw/chess_tsx_za + chess_tsx_rr when a
+ * local build adds them (they are not in the repository), otherwise the synthesised chess_ts_* sounds.
+ * The timeline follows the "rr" recording.
  */
 public final class ChessTimeStop {
 
@@ -118,8 +119,41 @@ public final class ChessTimeStop {
         return ctx.getResources().getIdentifier(name, "raw", ctx.getPackageName());
     }
 
+    /** Sound slots of the scene: "za" from the start, "rr" from {@link #OFF} seconds to the end. */
+    public static final String SLOT_STOP = "za", SLOT_ROLLER = "rr";
+
+    /** A sound the user picked for a slot (Avragram → Fun → Secret animation), copied into the app files. */
+    public static java.io.File customSound(String slot) {
+        return new java.io.File(new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "avra_secret"), slot);
+    }
+
+    private static boolean hasSlot(String slot) {
+        return customSound(slot).exists() || raw("chess_tsx_" + slot) != 0;
+    }
+
+    /** Own sounds (or a local build's recordings) replace the synthesised set. */
     static boolean hasRecording() {
-        return raw("chess_tsx_za") != 0 && raw("chess_tsx_rr") != 0;
+        return hasSlot(SLOT_STOP) || hasSlot(SLOT_ROLLER);
+    }
+
+    /** Player for a slot: the user's file first, then a recording built into a local build; null if neither. */
+    static MediaPlayer slotPlayer(Context ctx, String slot) {
+        java.io.File f = customSound(slot);
+        try {
+            if (f.exists()) {
+                MediaPlayer mp = new MediaPlayer();
+                mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                mp.setDataSource(f.getAbsolutePath());
+                mp.prepare();
+                return mp;
+            }
+            int res = raw("chess_tsx_" + slot);
+            return res == 0 ? null : MediaPlayer.create(ctx, res);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
     }
 
     // ---- timeline, seconds from the start of the scene ---------------------------------------------
@@ -311,8 +345,8 @@ public final class ChessTimeStop {
             if (recording) {
                 try {
                     Context ctx = getContext();
-                    za = MediaPlayer.create(ctx, raw("chess_tsx_za"));
-                    rr = MediaPlayer.create(ctx, raw("chess_tsx_rr"));
+                    za = slotPlayer(ctx, SLOT_STOP);
+                    rr = slotPlayer(ctx, SLOT_ROLLER);
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }

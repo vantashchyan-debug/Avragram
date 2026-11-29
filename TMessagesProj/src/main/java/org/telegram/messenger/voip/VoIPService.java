@@ -4275,6 +4275,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 	@Override
 	public void onDestroy() {
+		com.avragramm.rap.RapEngine.onCallEnded(); // Avragram Rap Lab
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("=============== VoIPService STOPPING ===============");
 		}

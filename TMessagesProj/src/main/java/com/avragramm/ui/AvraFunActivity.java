@@ -24,7 +24,7 @@ public class AvraFunActivity extends UniversalFragment {
 
     private static final int ID_GAME = 100, ID_SOUNDPAD = 200,
             ID_SEND_RESULTS = 300, ID_CALC_COMMAND = 301, ID_BEHIND = 302,
-            ID_CHESS = 250, ID_SEA = 251, ID_DOWNLOAD_SPEED = 400, ID_PHONE_REGION = 401, ID_AVRA_BADGE = 402, ID_INTRO = 303;
+            ID_CHESS = 250, ID_SEA = 251, ID_DRAUGHTS = 252, ID_DOWNLOAD_SPEED = 400, ID_PHONE_REGION = 401, ID_AVRA_BADGE = 402, ID_INTRO = 303, ID_SECRET = 304;
 
     /** Chat the section was opened from (0 = from Settings: no spam, results are not sent). */
     private final long dialogId;
@@ -54,6 +54,9 @@ public class AvraFunActivity extends UniversalFragment {
         int seaPending = com.avragramm.sea.SeaNet.pending(currentAccount);
         items.add(UItem.asButtonWithSubtext(ID_SEA, R.drawable.dialog_media_game_20, "🚢  " + getString(R.string.AvraSeaTitle),
                 seaPending > 0 ? formatString(R.string.AvraChessPending, seaPending) : getString(R.string.AvraSeaInfo), 64, 60));
+        int draughtsPending = com.avragramm.draughts.DraughtsNet.pending(currentAccount);
+        items.add(UItem.asButtonWithSubtext(ID_DRAUGHTS, R.drawable.dialog_media_game_20, "⛀  " + getString(R.string.AvraDraughts),
+                draughtsPending > 0 ? formatString(R.string.AvraChessPending, draughtsPending) : getString(R.string.AvraDraughtsInfo), 64, 60));
         for (int i = 0; i < AvraGames.IDS.length; i++) {
             int best = AvraGames.bestAny(i);
             String sub = getString(AvraGames.DESCRIPTIONS[i]);
@@ -74,6 +77,8 @@ public class AvraFunActivity extends UniversalFragment {
                 : AvraConfig.introType == AvraConfig.INTRO_PHOTO ? R.string.AvraIntroOwnPhoto
                 : AvraConfig.introType == AvraConfig.INTRO_VIDEO ? R.string.AvraIntroOwnVideo : R.string.AvraIntroDefault)));
         items.add(UItem.asButton(ID_BEHIND, R.drawable.msg_block2, getString(R.string.AvraBehind)));
+        items.add(UItem.asButton(ID_SECRET, R.drawable.msg_speed, getString(R.string.AvraSecretAnim),
+                getString(com.avragramm.chess.ChessStyle.epic() ? R.string.AvraOn : R.string.AvraOff)));
         items.add(UItem.asShadow(getString(R.string.AvraFunSettingsInfo)));
 
         items.add(UItem.asHeader(getString(R.string.AvraFunPlugins)));
@@ -88,6 +93,8 @@ public class AvraFunActivity extends UniversalFragment {
         int id = item.id;
         if (id >= ID_GAME && id < ID_GAME + AvraGames.IDS.length) {
             presentFragment(new AvraGameActivity(id - ID_GAME, dialogId));
+        } else if (id == ID_DRAUGHTS) {
+            presentFragment(new com.avragramm.draughts.AvraDraughtsActivity(dialogId > 0 ? dialogId : 0));
         } else if (id == ID_SEA) {
             presentFragment(new com.avragramm.sea.AvraSeaActivity(dialogId));
         } else if (id == ID_CHESS) {
@@ -118,6 +125,8 @@ public class AvraFunActivity extends UniversalFragment {
             AvraConfig.calcCommand = !AvraConfig.calcCommand;
             AvraConfig.save();
             listView.adapter.update(true);
+        } else if (id == ID_SECRET) {
+            presentFragment(new AvraSecretAnimActivity());
         } else if (id == ID_BEHIND) {
             presentFragment(new AvraBehindActivity());
         }

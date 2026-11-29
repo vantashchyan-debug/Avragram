@@ -1435,6 +1435,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_FORWARD = 2;
     public final static int OPTION_COPY = 3;
     public final static int OPTION_AVRA_SPAM = 7703; // AvraGramm
+    public final static int OPTION_AVRA_TRANSCRIBE = 7704; // Avragram
     public final static int OPTION_SAVE_TO_GALLERY = 4;
     public final static int OPTION_APPLY_LOCALIZATION_OR_THEME = 5;
     public final static int OPTION_SHARE = 6;
@@ -3693,8 +3694,54 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    // ---- Avragram: trusted pair --------------------------------------------------------------------
+
+    private TextView avraPairPill;
+    private final com.avragramm.AvraPair.Listener avraPairListener = account -> {
+        if (account != currentAccount) return;
+        if (avatarContainer != null) avatarContainer.updateSubtitle(true);
+        avraUpdatePairPill();
+    };
+
+    /** The small "🤝 Trusted pair" label in a private chat with the partner; long press hides it. */
+    private void avraUpdatePairPill() {
+        com.avragramm.AvraPair.Pair pair = currentUser == null || chatMode != MODE_DEFAULT ? null : com.avragramm.AvraPair.get(currentAccount, currentUser.id);
+        boolean show = pair != null && pair.state == com.avragramm.AvraPair.ACTIVE && !pair.bannerHidden;
+        if (!show) {
+            if (avraPairPill != null) avraPairPill.setVisibility(View.GONE);
+            return;
+        }
+        if (avraPairPill == null && contentView != null) {
+            avraPairPill = new TextView(getContext());
+            avraPairPill.setText("🤝 " + getString(R.string.AvraPair));
+            avraPairPill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            avraPairPill.setTextColor(0xFFFFFFFF);
+            avraPairPill.setPadding(dp(9), dp(3), dp(9), dp(3));
+            avraPairPill.setBackground(Theme.createRoundRectDrawable(dp(11), 0x66000000));
+            avraPairPill.setOnClickListener(v -> BulletinFactory.of(this).createSimpleBulletin(R.raw.info,
+                    formatString(R.string.AvraPairPillInfo, UserObject.getFirstName(currentUser))).show());
+            avraPairPill.setOnLongClickListener(v -> {
+                com.avragramm.AvraPair.setBannerHidden(currentAccount, currentUser.id, true);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.AvraPairPillHidden)).show();
+                return true;
+            });
+            contentView.addView(avraPairPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+            contentView.getViewTreeObserver().addOnPreDrawListener(() -> {
+                if (avraPairPill != null && actionBar != null) {
+                    float y = actionBar.getY() + actionBar.getHeight();
+                    if (topPanelLayout != null && topPanelLayout.getHeight() > 0) y = Math.max(y, topPanelLayout.getY() + topPanelLayout.getHeight());
+                    y += dp(6);
+                    if (avraPairPill.getTranslationY() != y) avraPairPill.setTranslationY(y);
+                }
+                return true;
+            });
+        }
+        if (avraPairPill != null) avraPairPill.setVisibility(View.VISIBLE);
+    }
+
     @Override
     public void onFragmentDestroy() {
+        com.avragramm.AvraPair.removeListener(avraPairListener); // Avragram
         if (swipeActionsHelper != null) {
             swipeActionsHelper.detach();
         }
@@ -8210,6 +8257,9 @@ public class ChatActivity extends BaseFragment implements
         contentView.addView(topPanelLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
         contentView.addView(actionBar);
+        com.avragramm.AvraPair.removeListener(avraPairListener); // Avragram: trusted pair
+        com.avragramm.AvraPair.addListener(avraPairListener);
+        avraUpdatePairPill();
 
         overlayView = new View(context);
         overlayView.setOnTouchListener((v, event) -> {
@@ -25394,6 +25444,15 @@ public class ChatActivity extends BaseFragment implements
             if (messageObject.eventId != 0) {
                 return;
             }
+            if (com.avragramm.AvraTranscribe.onPlay(messageObject) && chatListView != null) { // Avragram: first voice played → hide the buttons
+                for (int a = 0, n = chatListView.getChildCount(); a < n; a++) {
+                    View v = chatListView.getChildAt(a);
+                    if (v instanceof ChatMessageCell && ((ChatMessageCell) v).getMessageObject() != null
+                            && (((ChatMessageCell) v).getMessageObject().isVoice() || ((ChatMessageCell) v).getMessageObject().isRoundVideo())) {
+                        ((ChatMessageCell) v).forceResetMessageObject();
+                    }
+                }
+            }
             sendSecretMessageRead(messageObject, true);
 
             if ((messageObject.isRoundVideo() || messageObject.isVideo()) && fragmentView != null && fragmentView.getParent() != null) {
@@ -26554,6 +26613,7 @@ public class ChatActivity extends BaseFragment implements
             Long uid = (Long) args[0];
             if (currentUser != null && currentUser.id == uid) {
                 userInfo = (TLRPC.UserFull) args[1];
+                if (avatarContainer != null) avatarContainer.updateSubtitle(true); // Avragram: music line from the bio
                 updateGreetingLock();
                 updateGreetInfo();
                 updateBottomOverlay();
@@ -32511,6 +32571,9 @@ public class ChatActivity extends BaseFragment implements
         super.onResume();
         com.avragramm.AvraVoice.currentChatDialogId = dialog_id; // AvraGramm
         if (currentUser != null && currentEncryptedChat == null && chatMode == MODE_DEFAULT) com.avragramm.AvraBadge.onChatOpened(currentAccount, currentUser); // Avragram
+        AndroidUtilities.cancelRunOnUIThread(avraMusicRefresh);
+        AndroidUtilities.runOnUIThread(avraMusicRefresh, 45_000); // Avragram: re-read the bio for the music line
+        com.avragramm.AvraPair.onChatOpened(currentAccount, dialog_id); // Avragram: trusted pair
         ChatScreenshotExportBridge.onChatResumed(this);
         if (quickAttachOnResume != null) {
             Runnable action = quickAttachOnResume;
@@ -32735,9 +32798,21 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    /** Avragram: every 45 s in a private chat the full user is reloaded, so a new track in the bio shows up. */
+    private final Runnable avraMusicRefresh = new Runnable() {
+        @Override
+        public void run() {
+            if (isPaused || currentUser == null || currentUser.bot || currentEncryptedChat != null || !com.avragramm.music.AvraMusic.showOthers()) return;
+            getMessagesController().loadFullUser(currentUser, classGuid, true);
+            AndroidUtilities.runOnUIThread(this, 45_000);
+        }
+    };
+
     @Override
     public void onPause() {
         if (quickTilesMenu != null) quickTilesMenu.dismiss(false);
+        AndroidUtilities.cancelRunOnUIThread(avraMusicRefresh); // Avragram
+        com.avragramm.AvraPair.onChatClosed(currentAccount, dialog_id); // Avragram: trusted pair
         super.onPause();
         ChatScreenshotExportBridge.onChatPaused(this);
         scrolling = false;
@@ -36538,6 +36613,10 @@ public class ChatActivity extends BaseFragment implements
                         messageCell.updateButtonState(false, true, false);
                     }
                 }
+                break;
+            }
+            case OPTION_AVRA_TRANSCRIBE: {
+                com.avragramm.AvraTranscribe.fromMenu(ChatActivity.this, selectedObject);
                 break;
             }
             case OPTION_AVRA_SPAM: {
@@ -43797,6 +43876,8 @@ public class ChatActivity extends BaseFragment implements
         public void didPressCustomBotButton(ChatMessageCell cell, BotInlineKeyboard.ButtonCustom button) {
             if (com.avragramm.chess.ChessCards.onButton(ChatActivity.this, cell.getMessageObject(), button.id)) return; // Avragram
             if (com.avragramm.sea.SeaCards.onButton(ChatActivity.this, cell.getMessageObject(), button.id)) return;
+            if (com.avragramm.draughts.DraughtsCards.onButton(ChatActivity.this, cell.getMessageObject(), button.id)) return;
+            if (com.avragramm.AvraPair.onButton(ChatActivity.this, cell.getMessageObject(), button.id)) return;
             final MessageObject messageObject = cell.getMessageObject();
             if (messageObject == null) {
                 return;
@@ -49684,6 +49765,11 @@ public class ChatActivity extends BaseFragment implements
                     icons.add(R.drawable.menu_gift);
                 }
             }
+            if (com.avragramm.AvraTranscribe.menuAvailable(selectedObject)) { // Avragram: speech to text from the long-press menu
+                items.add(getString(com.avragramm.AvraTranscribe.isOpen(selectedObject) ? R.string.AvraTranscribeHide : R.string.AvraTranscribe));
+                options.add(OPTION_AVRA_TRANSCRIBE);
+                icons.add(R.drawable.msg_translate);
+            }
             if (selectedObject != null && selectedObject.messageOwner != null && !TextUtils.isEmpty(selectedObject.messageOwner.message)) { // AvraGramm
                 items.add(getString(R.string.AvraSpamThis));
                 options.add(OPTION_AVRA_SPAM);
@@ -50121,7 +50207,12 @@ public class ChatActivity extends BaseFragment implements
                         icons.add(R.drawable.msg_report);
                     }
                 }
-                if (selectedObject != null && selectedObject.messageOwner != null && !TextUtils.isEmpty(selectedObject.messageOwner.message)) { // AvraGramm
+                if (com.avragramm.AvraTranscribe.menuAvailable(selectedObject)) { // Avragram: speech to text from the long-press menu
+                items.add(getString(com.avragramm.AvraTranscribe.isOpen(selectedObject) ? R.string.AvraTranscribeHide : R.string.AvraTranscribe));
+                options.add(OPTION_AVRA_TRANSCRIBE);
+                icons.add(R.drawable.msg_translate);
+            }
+            if (selectedObject != null && selectedObject.messageOwner != null && !TextUtils.isEmpty(selectedObject.messageOwner.message)) { // AvraGramm
                 items.add(getString(R.string.AvraSpamThis));
                 options.add(OPTION_AVRA_SPAM);
                 icons.add(R.drawable.msg_retry);

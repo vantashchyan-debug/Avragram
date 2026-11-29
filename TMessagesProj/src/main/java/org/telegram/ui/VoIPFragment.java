@@ -183,6 +183,24 @@ public class VoIPFragment implements
     private int speakerPhoneIconResId;
     private ImageView speakerPhoneIcon;
     private ImageView avraSoundpadIcon; // Avragram soundpad
+    private VoIPToggleButton avraRapBtn; // Avragram Rap Lab
+    private com.avragramm.rap.RapLabView avraRapView;
+    /** The other side opened Rap Lab: the studio opens here too. */
+    private final com.avragramm.rap.RapEngine.Listener avraRapListener = (what, arg) -> {
+        if ("partner".equals(what) && "open".equals(arg) && avraRapView == null) avraOpenRapLab();
+    };
+
+    private void avraOpenRapLab() {
+        if (avraRapView != null || fragmentView == null || activity == null) return;
+        com.avragramm.rap.RapEngine.open();
+        avraRapView = new com.avragramm.rap.RapLabView(activity, () -> {
+            avraRapView = null;
+            com.avragramm.rap.RapEngine.close();
+        });
+        ((FrameLayout) fragmentView).addView(avraRapView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        avraRapView.setAlpha(0f);
+        avraRapView.animate().alpha(1f).setDuration(200).start();
+    }
     private int selectedRating;
     private UserSelectorBottomSheet addPeopleSheet;
 
@@ -495,6 +513,8 @@ public class VoIPFragment implements
             instance.callingUserTextureView.renderer.release();
             instance.currentUserTextureView.renderer.release();
             instance.callingUserMiniTextureRenderer.release();
+            com.avragramm.rap.RapEngine.removeListener(instance.avraRapListener); // Avragram
+            if (instance.avraRapView != null) instance.avraRapView.close();
             instance.destroy();
         }
         instance = null;
@@ -1099,7 +1119,18 @@ public class VoIPFragment implements
         buttonsLayout.addView(bottomSpeakerBtn);
         buttonsLayout.addView(bottomVideoBtn);
         buttonsLayout.addView(bottomMuteBtn);
+        // Avragram: Rap Lab — rap studio / battle inside the call
+        avraRapBtn = new VoIPToggleButton(context, 52f);
+        avraRapBtn.setData(R.drawable.msg_voice_headphones, Color.WHITE, 0x40FFFFFF, "Rap Lab", false, false);
+        avraRapBtn.setOnClickListener(v -> avraOpenRapLab());
+        buttonsLayout.addView(avraRapBtn);
         buttonsLayout.addView(bottomEndCallBtn);
+        com.avragramm.rap.RapEngine.removeListener(avraRapListener);
+        com.avragramm.rap.RapEngine.addListener(avraRapListener);
+        if (com.avragramm.rap.RapEngine.pendingOpen) {
+            com.avragramm.rap.RapEngine.pendingOpen = false;
+            AndroidUtilities.runOnUIThread(this::avraOpenRapLab, 400);
+        }
 
         acceptDeclineView = new AcceptDeclineView(context);
         acceptDeclineView.setListener(new AcceptDeclineView.Listener() {

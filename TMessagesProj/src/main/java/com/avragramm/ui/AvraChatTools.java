@@ -77,8 +77,8 @@ public final class AvraChatTools {
         Context ctx = fragment.getParentActivity();
         if (ctx == null) return;
         int games = com.avragramm.AvraGames.IDS.length;
-        CharSequence[] items = new CharSequence[games + 4];
-        int[] icons = new int[games + 4];
+        CharSequence[] items = new CharSequence[games + 5];
+        int[] icons = new int[games + 5];
         for (int i = 0; i < games; i++) {
             int best = com.avragramm.AvraGames.bestAny(i);
             items[i] = com.avragramm.AvraGames.TITLES[i]
@@ -95,6 +95,9 @@ public final class AvraChatTools {
         int seaPending = com.avragramm.sea.SeaNet.pending(fragment.getCurrentAccount());
         items[games + 3] = getString(R.string.AvraSeaTitle) + (seaPending > 0 ? "  · " + formatString(R.string.AvraChessPending, seaPending) : "");
         icons[games + 3] = R.drawable.dialog_media_game_20;
+        int draughtsPending = com.avragramm.draughts.DraughtsNet.pending(fragment.getCurrentAccount());
+        items[games + 4] = getString(R.string.AvraDraughts) + (draughtsPending > 0 ? "  · " + formatString(R.string.AvraChessPending, draughtsPending) : "");
+        icons[games + 4] = R.drawable.dialog_media_game_20;
         AlertDialog.Builder b = new AlertDialog.Builder(ctx);
         b.setTitle(getString(R.string.AvraFun));
         b.setItems(items, icons, (d, which) -> {
@@ -106,6 +109,8 @@ public final class AvraChatTools {
                 fragment.presentFragment(new com.avragramm.chess.AvraChessActivity(dialogId));
             } else if (which == games + 3) {
                 fragment.presentFragment(new com.avragramm.sea.AvraSeaActivity(dialogId));
+            } else if (which == games + 4) {
+                fragment.presentFragment(new com.avragramm.draughts.AvraDraughtsActivity(dialogId > 0 ? dialogId : 0));
             } else {
                 fragment.presentFragment(new AvraFunActivity(dialogId));
             }

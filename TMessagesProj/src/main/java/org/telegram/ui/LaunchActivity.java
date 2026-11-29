@@ -7490,6 +7490,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             updateTaskDescription();
         }
         LocationController.onAppResumed();
+        com.avragramm.AvraMod.onAppResume(this); // Avragram: developer ban notice / list refresh
+        com.avragramm.music.AvraMusic.start(); // Avragram: now playing (needs notification access)
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);

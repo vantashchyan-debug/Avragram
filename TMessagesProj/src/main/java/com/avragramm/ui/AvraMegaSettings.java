@@ -30,7 +30,7 @@ import static org.telegram.messenger.LocaleController.getString;
 public final class AvraMegaSettings {
 
     public static final int ID_AVRA = -101, ID_ICON = -102, ID_GENERAL = -103, ID_APPEARANCE = -104,
-            ID_CHATS = -105, ID_PLUGINS = -106, ID_OTHER = -107, ID_PRIVACY = -108, ID_CREATORS = -110, ID_REPORT = -111, ID_SOUNDPAD = -112, ID_FUN = -113, ID_BEHIND = -114, ID_CALC = -115, ID_UPDATES = -116;
+            ID_CHATS = -105, ID_PLUGINS = -106, ID_OTHER = -107, ID_PRIVACY = -108, ID_CREATORS = -110, ID_REPORT = -111, ID_SOUNDPAD = -112, ID_FUN = -113, ID_BEHIND = -114, ID_CALC = -115, ID_UPDATES = -116, ID_ADMIN = -117;
 
     private AvraMegaSettings() {}
 
@@ -59,6 +59,9 @@ public final class AvraMegaSettings {
                         ? formatString(R.string.AvraUpdateAvailableShort, com.avragramm.AvraUpdater.release.version)
                         : formatString(R.string.AvraUpdatesInfo, AvraBrand.VERSION)));
         items.add(SettingsActivity.SettingCell.Factory.of(ID_REPORT, 0xFFFF9500, 0xFFE07B12, R.drawable.msg_report, getString(R.string.AvraReport)));
+        if (com.avragramm.AvraMod.isAdmin(org.telegram.messenger.UserConfig.selectedAccount)) { // developer only
+            items.add(SettingsActivity.SettingCell.Factory.of(ID_ADMIN, 0xFF1C1C1E, 0xFF000000, R.drawable.msg_permissions, getString(R.string.AvraModPanel), getString(R.string.AvraModPanelInfo)));
+        }
     }
 
     /** Selected launcher icon shown in the "Иконка приложения" row, kept in sync with the icon screen. */
@@ -95,6 +98,7 @@ public final class AvraMegaSettings {
                 return true;
             case ID_CALC: next = new AvraCalcActivity(); break;
             case ID_UPDATES: next = new AvraUpdateActivity(); break;
+            case ID_ADMIN: next = new AvraAdminActivity(); break;
             default: return false;
         }
         f.presentFragment(next);

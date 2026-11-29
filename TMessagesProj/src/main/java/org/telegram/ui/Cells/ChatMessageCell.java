@@ -11795,10 +11795,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         useTranscribeButton = (
             currentMessageObject != null &&
+            com.avragramm.AvraTranscribe.buttonVisible(currentMessageObject) &&
             !currentMessageObject.isQuickReply() &&
             !currentMessageObject.isRepostPreview &&
             (!currentMessageObject.isOutOwner() || currentMessageObject.isSent()) &&
             (
+                true // Avragram: always available (offline model offered when there is no other way)
+                ||
                 VoiceRecognitionController.isCustomRecognitionEnabled()
                 ||
                 UserConfig.getInstance(currentAccount).isPremium()

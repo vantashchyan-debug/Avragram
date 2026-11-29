@@ -164,6 +164,7 @@ public class WebRtcAudioTrack {
           keepAlive = false;
           continue;
         }
+        com.avragramm.rap.RapEngine.onPlayout(byteBuffer, sizeInBytes, sampleRate, audioTrack.getChannelCount()); // Avragram Rap Lab
         // Write data until all data has been written to the audio sink.
         // Upon return, the buffer position will have been advanced to reflect
         // the amount of data that was successfully written to the AudioTrack.

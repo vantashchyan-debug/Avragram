@@ -150,6 +150,35 @@ public final class ChessReview {
         }
     }
 
+    /**
+     * Stockfish view of one move: {best move, best score, second best score, score of the played move, legal moves}
+     * from the mover's point of view; null when the engine failed (then AvraBot's own search is used).
+     */
+    private static int[] engine(ChessBoard b, int m) {
+        int nMoves = b.legal().size();
+        Stockfish.Search s = Stockfish.search(b.toFen(), 0, 2, 12, 450);
+        if (s == null || s.best == null) return null;
+        int best = b.parseUci(s.best);
+        if (best == 0) return null;
+        int second = s.score2 == Integer.MIN_VALUE ? s.score1 : s.score2;
+        int played = s.score1;
+        if (m != best) {
+            b.make(m);
+            try {
+                if (b.legal().isEmpty()) {
+                    played = b.inCheck() ? Stockfish.MATE - 1 : 0; // mate or stalemate right after the move
+                } else {
+                    Stockfish.Search after = Stockfish.search(b.toFen(), 0, 1, 11, 350);
+                    if (after == null) return null;
+                    played = -after.score1;
+                }
+            } finally {
+                b.unmake();
+            }
+        }
+        return new int[]{best, s.score1, second, played, nMoves};
+    }
+
     private static float accuracy(float loss) {
         return (float) Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
     }
@@ -162,6 +191,7 @@ public final class ChessReview {
         r.best = new int[n];
         r.eval = new int[n];
         ChessAi ai = new ChessAi();
+        boolean useEngine = Stockfish.available();
         ChessBoard b = new ChessBoard();
         float sumW = 0, sumB = 0;
         int cntW = 0, cntB = 0;
@@ -174,12 +204,23 @@ public final class ChessReview {
                 break;
             }
             int mover = b.side;
-            ArrayList<int[]> scores = ai.analyse(b, 5, 320);
-            int bestScore = scores.isEmpty() ? 0 : scores.get(0)[1];
-            int second = scores.size() > 1 ? scores.get(1)[1] : bestScore;
-            int played = bestScore;
-            for (int[] s : scores) if (s[0] == m) played = s[1];
-            r.best[i] = scores.isEmpty() ? 0 : scores.get(0)[0];
+            int[] e = useEngine ? engine(b, m) : null;
+            int bestScore, second, played, nMoves;
+            if (e != null) {
+                r.best[i] = e[0];
+                bestScore = e[1];
+                second = e[2];
+                played = e[3];
+                nMoves = e[4];
+            } else {
+                ArrayList<int[]> scores = ai.analyse(b, 5, 320);
+                bestScore = scores.isEmpty() ? 0 : scores.get(0)[1];
+                second = scores.size() > 1 ? scores.get(1)[1] : bestScore;
+                played = bestScore;
+                for (int[] s : scores) if (s[0] == m) played = s[1];
+                r.best[i] = scores.isEmpty() ? 0 : scores.get(0)[0];
+                nMoves = scores.size();
+            }
             if (i == 0) r.evalStart = bestScore * mover;
             r.eval[i] = played * mover;
             float wBest = winChance(bestScore), wPlayed = winChance(played);
@@ -189,9 +230,9 @@ public final class ChessReview {
             if (book) {
                 kind = BOOK;
                 loss = 0;
-            } else if (scores.size() <= 1 || m == r.best[i] || loss < 1.5f) {
+            } else if (nMoves <= 1 || m == r.best[i] || loss < 1.5f) {
                 if (wPlayed >= 50 && wBest < 97 && sacrifice(b, m)) kind = BRILLIANT;
-                else if (scores.size() > 1 && wBest - winChance(second) >= 18 && wBest > 15 && wBest < 95) kind = GREAT;
+                else if (nMoves > 1 && wBest - winChance(second) >= 18 && wBest > 15 && wBest < 95) kind = GREAT;
                 else kind = BEST;
             } else if (loss < 5) {
                 kind = GOOD;
@@ -225,7 +266,7 @@ public final class ChessReview {
     // ---- cache: a review is done once per game ------------------------------------------------------
 
     private static String key(List<String> moves) {
-        return "rv_" + Integer.toHexString(android.text.TextUtils.join(".", moves).hashCode()) + "_" + moves.size();
+        return (Stockfish.available() ? "rs_" : "rv_") + Integer.toHexString(android.text.TextUtils.join(".", moves).hashCode()) + "_" + moves.size();
     }
 
     public static Result cached(List<String> moves) {

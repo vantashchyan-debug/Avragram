@@ -717,7 +717,9 @@ public final class ChessNet {
     /** First line of every hidden protocol message (also what a push notification starts with). */
     public static boolean isProtocolText(String text) {
         return text != null && (text.startsWith("♟ AvraChess") || text.contains(TAG + " v=")
-                || text.startsWith("🚢 AvraSea") || text.contains("#avrasea v="));
+                || text.startsWith("🚢 AvraSea") || text.contains("#avrasea v=")
+                || com.avragramm.AvraPair.isProtocolText(text) || com.avragramm.rap.RapEngine.isProtocolText(text)
+                || text.startsWith("⛀ AvraDraughts") || text.contains("#avradraughts v="));
     }
 
     /** History loads: drops the hidden protocol messages (keeps the page if nothing else is left). */

@@ -47,6 +47,12 @@ public class AvraChessSettingsActivity extends UniversalFragment {
         return frame;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (listView != null) listView.adapter.update(false);
+    }
+
     private void redraw() {
         if (preview != null) preview.invalidate();
         if (listView != null) listView.adapter.update(true);
@@ -95,7 +101,7 @@ public class AvraChessSettingsActivity extends UniversalFragment {
         items.add(UItem.asSwitchNoIcon(ID_HINTS, getString(R.string.AvraChessHints)).setChecked(ChessStyle.hints()));
         items.add(UItem.asSwitchNoIcon(ID_LAST, getString(R.string.AvraChessLastMove)).setChecked(ChessStyle.lastMove()));
         items.add(UItem.asSwitchNoIcon(ID_ANIM, getString(R.string.AvraChessAnimate)).setChecked(ChessStyle.animate()));
-        items.add(UItem.asSwitchNoIcon(ID_EPIC, getString(R.string.AvraChessEpic)).setChecked(ChessStyle.epic()));
+        items.add(UItem.asButton(ID_EPIC, R.drawable.msg_speed, getString(R.string.AvraSecretAnim), getString(ChessStyle.epic() ? R.string.AvraOn : R.string.AvraOff)));
         items.add(UItem.asSwitchNoIcon(ID_QUEEN, getString(R.string.AvraChessAutoQueen)).setChecked(ChessStyle.autoQueen()));
         items.add(UItem.asSwitchNoIcon(ID_CONFIRM, getString(R.string.AvraChessConfirmResign)).setChecked(ChessStyle.confirmResign()));
         items.add(UItem.asSwitchNoIcon(ID_FLIP, getString(R.string.AvraChessFlipLocal)).setChecked(ChessStyle.flipLocal()));
@@ -179,7 +185,7 @@ public class AvraChessSettingsActivity extends UniversalFragment {
         } else if (id == ID_ANIM) {
             toggle("animate", ChessStyle.animate());
         } else if (id == ID_EPIC) {
-            toggle("epic", ChessStyle.epic());
+            presentFragment(new com.avragramm.ui.AvraSecretAnimActivity());
         } else if (id == ID_QUEEN) {
             toggle("autoQueen", ChessStyle.autoQueen());
         } else if (id == ID_CONFIRM) {
@@ -191,7 +197,7 @@ public class AvraChessSettingsActivity extends UniversalFragment {
         } else if (id == ID_RESET) {
             ChessStyle.prefs().edit().remove("board").remove("customLight").remove("customDark").remove("pieces")
                     .remove("whiteColor").remove("blackColor").remove("highlight").remove("ui").remove("sound")
-                    .remove("coords").remove("hints").remove("lastMove").remove("animate").remove("epic").remove("autoQueen")
+                    .remove("coords").remove("hints").remove("lastMove").remove("animate").remove("autoQueen")
                     .remove("confirmResign").remove("flipLocal").apply();
             redraw();
         }

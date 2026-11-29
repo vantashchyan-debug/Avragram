@@ -389,6 +389,17 @@
         </receiver>
 
         <!-- The widget engine (HTML widgets' code): no permissions, files or network; one process for every widget. -->
+        <!-- Avragram: lets the app read which music plays (media sessions); notifications are not read -->
+        <service
+            android:name="com.avragramm.music.AvraMediaListener"
+            android:label="@string/AvraMusicListener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name="org.telegram.utils.twidget.WidgetEngineService"
             android:process=":widgets"

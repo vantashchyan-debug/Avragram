@@ -155,9 +155,13 @@ public final class ChessStyle {
         return getBool("animate", true);
     }
 
-    /** Check and mate play the "time stop" scene. */
+    /** The secret animation: mate plays the "time stop" scene. Off until turned on (Avragram → Fun → Secret animation). */
     public static boolean epic() {
-        return getBool("epic", true);
+        return getBool("secretAnim", false);
+    }
+
+    public static void setEpic(boolean on) {
+        prefs().edit().putBoolean("secretAnim", on).apply();
     }
 
     public static boolean autoQueen() {

@@ -1219,6 +1219,22 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     private boolean showingSavedMessagesHint;
 
+    /** Avragram: the track shown in the subtitle right now (tap opens it), null when none. */
+    private com.avragramm.music.AvraMusic.Track avraMusicNow;
+
+    private void avraApplyMusic() {
+        View v = getSubtitleTextView();
+        if (v == null) return;
+        final com.avragramm.music.AvraMusic.Track t = avraMusicNow;
+        if (v instanceof SimpleTextView) ((SimpleTextView) v).setScrollNonFitText(t != null);
+        if (t != null) {
+            v.setOnClickListener(x -> com.avragramm.music.AvraMusic.open(parentFragment, t));
+        } else if (v.hasOnClickListeners()) {
+            v.setOnClickListener(null);
+            v.setClickable(false);
+        }
+    }
+
     public void updateSubtitle(boolean animated) {
         if (parentFragment == null) {
             return;
@@ -1256,6 +1272,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
 
         subtitleIsThinkingBot = false;
+        avraMusicNow = null;
         CharSequence printString = MessagesController.getInstance(currentAccount).getPrintingString(parentFragment.getDialogId(), parentFragment.getThreadId(), false);
         if (printString == null && UserObject.isBotForum(user)) {
             //if (BotForumHelper.getInstance(currentAccount).isThinking(user.id, (int) parentFragment.getTopicId())) {
@@ -1388,6 +1405,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                             postDelayed(avraPresenceRefresh, com.avragramm.AvraPresence.REFRESH_MS);
                         }
                     }
+                    // Avragram: trusted pair — which chat they are in / whom they type to
+                    CharSequence avraPair = com.avragramm.AvraPair.subtitle(currentAccount, user.id);
+                    if (avraPair != null) newStatus = avraPair;
+                    // Avragram: what they listen to (from the bio) — a running line instead of "online" / "last seen"
+                    com.avragramm.music.AvraMusic.Track avraTrack = com.avragramm.music.AvraMusic.of(currentAccount, user.id);
+                    CharSequence music = com.avragramm.music.AvraMusic.headerSubtitle(avraTrack, isOnline[0], newStatus);
+                    if (music != null && avraPair == null) {
+                        newStatus = music;
+                        avraMusicNow = avraTrack;
+                    }
                 }
                 newSubtitle = newStatus;
             } else {
@@ -1429,6 +1456,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             useOnlineColor = true;
             setTypingAnimation(true);
         }
+        avraApplyMusic();
         lastSubtitleColorKey = useOnlineColor ? Theme.key_chat_status : Theme.key_actionBarDefaultSubtitle;
         if (lastSubtitle == null) {
             if (subtitleTextView != null) {

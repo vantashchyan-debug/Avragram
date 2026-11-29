@@ -62,6 +62,7 @@ public class AvraSeaGameActivity extends BaseFragment implements SeaNet.Listener
     private LinearLayout buttons;
     private FrameLayout enemyFrame;
     private int lastMyShots = -1, lastTheirShots = -1;
+    private com.avragramm.games.AvraGameChat gameChat;
 
     public static AvraSeaGameActivity bot(int level) {
         AvraSeaGameActivity a = new AvraSeaGameActivity(KIND_BOT);
@@ -105,6 +106,7 @@ public class AvraSeaGameActivity extends BaseFragment implements SeaNet.Listener
 
     @Override
     public void onFragmentDestroy() {
+        if (gameChat != null) gameChat.detach();
         SeaNet.removeListener(this);
         super.onFragmentDestroy();
     }
@@ -146,9 +148,13 @@ public class AvraSeaGameActivity extends BaseFragment implements SeaNet.Listener
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
+                if (gameChat != null && gameChat.onMenu(id)) return;
                 if (id == -1) finishFragment();
             }
         });
+        SeaNet.Game chatGame = game();
+        gameChat = com.avragramm.games.AvraGameChat.attach(this, actionBar.createMenu(), currentAccount,
+                chatGame != null ? chatGame.peer : kind == KIND_CHALLENGE ? peer : 0);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setBackgroundColor(BG);

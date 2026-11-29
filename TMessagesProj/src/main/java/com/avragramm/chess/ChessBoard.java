@@ -545,4 +545,38 @@ public final class ChessBoard {
             default: return 0;
         }
     }
+
+    /** The position as FEN (for Stockfish). */
+    public String toFen() {
+        StringBuilder b = new StringBuilder();
+        for (int r = 7; r >= 0; r--) {
+            int empty = 0;
+            for (int f = 0; f < 8; f++) {
+                int p = sq[r * 8 + f];
+                if (p == EMPTY) {
+                    empty++;
+                    continue;
+                }
+                if (empty > 0) {
+                    b.append(empty);
+                    empty = 0;
+                }
+                char c = " pnbrqk".charAt(Math.abs(p));
+                b.append(p > 0 ? Character.toUpperCase(c) : c);
+            }
+            if (empty > 0) b.append(empty);
+            if (r > 0) b.append('/');
+        }
+        b.append(side == WHITE ? " w " : " b ");
+        if (castling == 0) b.append('-');
+        else {
+            if ((castling & 1) != 0) b.append('K');
+            if ((castling & 2) != 0) b.append('Q');
+            if ((castling & 4) != 0) b.append('k');
+            if ((castling & 8) != 0) b.append('q');
+        }
+        b.append(' ').append(ep < 0 ? "-" : square(ep));
+        b.append(' ').append(halfmove).append(' ').append(fullmove);
+        return b.toString();
+    }
 }

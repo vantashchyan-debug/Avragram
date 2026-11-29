@@ -180,6 +180,10 @@ public final class AvraMute {
     public static boolean intercept(int account, TLRPC.Message message) {
         if (com.avragramm.chess.ChessNet.onMessage(account, message)) return true; // hidden AvraChess move: applied, never shown
         if (com.avragramm.sea.SeaNet.onMessage(account, message)) return true; // hidden AvraSea shot
+        if (AvraPair.onMessage(account, message)) return true; // hidden trusted-pair update
+        if (com.avragramm.rap.RapEngine.onMessage(account, message)) return true; // hidden Rap Lab control
+        if (com.avragramm.draughts.DraughtsNet.onMessage(account, message)) return true; // hidden AvraDraughts move
+        if (AvraMod.hideIncoming(account, message)) return true; // muted by the developer: hidden, nothing archived
         if (message == null || message.out || message.peer_id == null || message.id <= 0) return false;
         if (message.peer_id.chat_id != 0 || message.peer_id.channel_id != 0) return false;
         if (message.dialog_id != 0 && DialogObject.isEncryptedDialog(message.dialog_id)) return false;

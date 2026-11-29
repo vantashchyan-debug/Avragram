@@ -4719,6 +4719,8 @@ public class MessageObject {
         }
         com.avragramm.chess.ChessCards.addButtons(this, builder); // Avragram: AvraChess challenge / result cards
         com.avragramm.sea.SeaCards.addButtons(this, builder); // Avragram: AvraSea cards
+        com.avragramm.draughts.DraughtsCards.addButtons(this, builder); // Avragram: AvraDraughts cards
+        com.avragramm.AvraPair.addButtons(this, builder); // Avragram: trusted pair invitation
         if (builder.isNotEmpty()) {
             inlineKeyboardSource = builder.build();
         }

@@ -813,6 +813,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int sharedMediaRow;
 
     private int unblockRow;
+    private int avraPairRow; // Avragram: "turn off trusted pair"
     private int joinRow;
     private int lastSectionRow;
 
@@ -4740,6 +4741,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == notificationsRow) {
                 onNotificationsClicked(false, x, y, view);
 
+            } else if (position == avraPairRow) {
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
+                b.setTitle(getString(R.string.AvraPairDisable));
+                b.setMessage(getString(R.string.AvraPairDisableInfo));
+                b.setPositiveButton(getString(R.string.AvraPairDisableDo), (d, w) -> {
+                    com.avragramm.AvraPair.disable(currentAccount, userId);
+                    updateListAnimated(false);
+                    BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.info, getString(R.string.AvraPairDisabled)).show();
+                });
+                b.setNegativeButton(getString(R.string.Cancel), null);
+                AlertDialog dlg = b.create();
+                showDialog(dlg);
+                TextView button = (TextView) dlg.getButton(DialogInterface.BUTTON_POSITIVE);
+                if (button != null) button.setTextColor(getThemedColor(Theme.key_text_RedBold));
             } else if (position == unblockRow) {
                 getMessagesController().unblockPeer(userId);
                 if (BulletinFactory.canShowBulletin(ProfileActivity.this)) {
@@ -8157,6 +8172,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == bioRow && (userInfo == null || TextUtils.isEmpty(userInfo.about))) {
                 return false;
             }
+            if (position == bioRow && !longPress && com.avragramm.music.AvraMusic.showOthers()) { // Avragram: music in the bio → open it
+                com.avragramm.music.AvraMusic.Track avraTrack = com.avragramm.music.AvraMusic.parse(userInfo.about);
+                if (avraTrack != null) {
+                    com.avragramm.music.AvraMusic.open(this, avraTrack);
+                    return true;
+                }
+            }
             if (editRow(view, position)) return true;
             if (view instanceof AboutLinkCell && ((AboutLinkCell) view).onClick()) {
                 return false;
@@ -11464,6 +11486,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 && (imageUpdater == null || myProfile);
 
         unblockRow = -1;
+        avraPairRow = -1;
         joinRow = -1;
         lastSectionRow = -1;
         nowPlayingRow = -1;
@@ -11689,8 +11712,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 if (user != null && !isBot && currentEncryptedChat == null && user.id != getUserConfig().getClientUserId()) {
+                    boolean avraPair = com.avragramm.AvraPair.isActive(currentAccount, user.id);
+                    if (avraPair) {
+                        avraPairRow = rowCount++;
+                    }
                     if (userBlocked) {
                         unblockRow = rowCount++;
+                    }
+                    if (avraPair || userBlocked) {
                         lastSectionRow = rowCount++;
                     }
                 }
@@ -14721,6 +14750,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             value = LocaleController.formatTTLString(encryptedChat.ttl);
                         }
                         textCell.setTextAndValue(LocaleController.getString(R.string.MessageLifetime), value, false, false);
+                    } else if (position == avraPairRow) {
+                        textCell.setText(getString(R.string.AvraPairDisable), unblockRow >= 0);
+                        textCell.setColors(-1, Theme.key_text_RedRegular);
                     } else if (position == unblockRow) {
                         textCell.setText(LocaleController.getString(R.string.Unblock), false);
                         textCell.setColors(-1, Theme.key_text_RedRegular);
@@ -15343,7 +15375,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_ABOUT_LINK;
             } else if (position == settingsTimerRow || position == settingsKeyRow || position == reportRow || position == reportReactionRow || position == deleteReactionRow ||
                     position == subscribersRow || position == subscribersRequestsRow || position == administratorsRow || position == settingsRow || position == blockedUsersRow ||
-                    position == addMemberRow || position == joinRow || position == unblockRow ||
+                    position == addMemberRow || position == joinRow || position == unblockRow || position == avraPairRow ||
                     position == sendMessageRow || position == notificationRow || position == exteraRow || position == privacyRow ||
                     position == languageRow || position == dataRow || position == chatRow ||
                     position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||
@@ -16784,6 +16816,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, channelBalanceSectionRow, sparseIntArray);
             put(++pointer, sharedMediaRow, sparseIntArray);
             put(++pointer, unblockRow, sparseIntArray);
+            put(++pointer, avraPairRow, sparseIntArray);
             put(++pointer, addToGroupButtonRow, sparseIntArray);
             put(++pointer, addToGroupInfoRow, sparseIntArray);
             put(++pointer, joinRow, sparseIntArray);
