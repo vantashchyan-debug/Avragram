@@ -6,6 +6,7 @@ import Postbox
 import TelegramCore
 import Display
 import AccountContext
+import TelegramPresentationData
 import SGSwiftUI
 
 /// Online games and mute for iPhone, wire-compatible with Avragram for Android:

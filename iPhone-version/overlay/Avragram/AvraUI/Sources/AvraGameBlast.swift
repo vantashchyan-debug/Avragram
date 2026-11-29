@@ -95,6 +95,23 @@ struct AvraBlastScreen: View {
     @State var dragPoint: CGPoint = .zero
     @State var boardFrame: CGRect = .zero
 
+    private func blastCell(_ i: Int, _ cell: CGFloat) -> some View {
+        let fill: Color
+        if let hue = m.grid[i] {
+            fill = Color(hue: hue, saturation: 0.65, brightness: 0.92)
+        } else {
+            fill = theme.separatorColor.opacity(0.35)
+        }
+        let flash: Double = m.flash.contains(i) ? 0.8 : 0
+        let x = CGFloat(i % 8) * cell + 1.5
+        let y = CGFloat(i / 8) * cell + 1.5
+        let shape = RoundedRectangle(cornerRadius: cell * 0.18)
+        return shape.fill(fill)
+            .overlay(shape.fill(Color.white.opacity(flash)))
+            .frame(width: cell - 3, height: cell - 3)
+            .offset(x: x, y: y)
+    }
+
     var body: some View {
         AvraGameShell(kind: .blast, phase: $m.phase, difficulty: $m.difficulty, score: m.score,
                       onStart: { m.start() }, onPause: { m.phase = .paused }, onResume: { m.phase = .playing }) {
@@ -105,11 +122,7 @@ struct AvraBlastScreen: View {
                     ZStack(alignment: .topLeading) {
                         RoundedRectangle(cornerRadius: 12).fill(theme.secondaryBackgroundColor)
                         ForEach(0..<64, id: \.self) { i in
-                            RoundedRectangle(cornerRadius: cell * 0.18)
-                                .fill(m.grid[i].map { Color(hue: $0, saturation: 0.65, brightness: 0.92) } ?? theme.separatorColor.opacity(0.35))
-                                .overlay(RoundedRectangle(cornerRadius: cell * 0.18).fill(Color.white.opacity(m.flash.contains(i) ? 0.8 : 0)))
-                                .frame(width: cell - 3, height: cell - 3)
-                                .offset(x: CGFloat(i % 8) * cell + 1.5, y: CGFloat(i / 8) * cell + 1.5)
+                            blastCell(i, cell)
                         }
                     }
                     .frame(width: side, height: side)

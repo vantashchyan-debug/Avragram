@@ -403,7 +403,7 @@
     <string name="AvraChessAccept">Принять</string>
     <string name="AvraChessAcceptDraw">Согласиться на ничью</string>
     <string name="AvraChessAnimate">Анимация ходов</string>
-    <string name="AvraChessEpic">Эпичный шах и мат</string>
+    <string name="AvraChessEpic">Эпичный мат</string>
     <string name="AvraChessTimeResumes">…и время снова пошло</string>
     <string name="AvraChessAutoQueen">Всегда превращать в ферзя</string>
     <string name="AvraChessBehaviour">Игра</string>

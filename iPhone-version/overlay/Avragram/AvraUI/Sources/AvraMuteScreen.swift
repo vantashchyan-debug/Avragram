@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import SGSwiftUI
+import SwiftSignalKit
 import Postbox
 import TelegramCore
 import AccountContext

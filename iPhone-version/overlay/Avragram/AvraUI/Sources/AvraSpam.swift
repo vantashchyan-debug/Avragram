@@ -14,7 +14,7 @@ final class AvraSpamRunner: ObservableObject {
     @Published var peer: EnginePeer? = nil
     @Published private(set) var sent = 0
     @Published private(set) var running = false
-    private var timer: Timer?
+    private var timer: Foundation.Timer?
 
     func start(context: AccountContext) {
         guard !running, let peer = peer else { return }
@@ -32,7 +32,7 @@ final class AvraSpamRunner: ObservableObject {
         }
         send()
         if total > 1 {
-            let t = Timer(timeInterval: pause, repeats: true) { _ in send() }
+            let t = Foundation.Timer(timeInterval: pause, repeats: true) { _ in send() }
             RunLoop.main.add(t, forMode: .common)
             timer = t
         }

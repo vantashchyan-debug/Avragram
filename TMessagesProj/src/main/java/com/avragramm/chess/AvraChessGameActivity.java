@@ -218,7 +218,10 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         AndroidUtilities.cancelRunOnUIThread(ticker);
         AndroidUtilities.runOnUIThread(ticker);
         applyColors();
-        if (boardView != null) boardView.invalidate();
+        if (boardView != null) {
+            boardView.invalidate();
+            boardView.post(this::maybeShowMate);
+        }
     }
 
     @Override
@@ -687,29 +690,55 @@ public class AvraChessGameActivity extends BaseFragment implements ChessNet.List
         else ChessSound.play(ChessSound.MOVE);
     }
 
-    /** Check or mate just appeared on the board: the attacking king stops time. */
+    /** Mate just appeared on the board: the winning king stops time (both players see it, online too). */
     private void timeStop() {
-        if (!ChessStyle.epic() || board.moveCount() == 0 || !board.inCheck()) return;
-        final boolean mate = board.status() == ChessBoard.MATE;
-        final int attacker = -board.side;
-        final int kingSq = board.kingSquare(attacker), targetSq = board.kingSquare(board.side);
+        if (!ChessStyle.epic() || fxRunning || board.moveCount() == 0 || board.status() != ChessBoard.MATE) return;
+        final int winner = -board.side;
+        final int kingSq = board.kingSquare(winner), targetSq = board.kingSquare(board.side);
         if (kingSq < 0 || targetSq < 0) return;
         final long key = board.key;
         fxRunning = true;
         AndroidUtilities.runOnUIThread(() -> {
-            if (destroyed || fragmentView == null || board.key != key) {
-                fxEnded();
+            if (destroyed || fragmentView == null || board.key != key || isPaused) {
+                fxEnded(false, key);
                 return;
             }
             ChessTimeStop.play(getParentActivity(), new View[]{fragmentView, actionBar}, boardView, kingSq,
-                    ChessBoard.KING * attacker, targetSq, mate, this::fxEnded);
+                    ChessBoard.KING * winner, targetSq, ChessBoard.KING * board.side, completed -> fxEnded(completed, key));
         }, ChessStyle.animate() ? 300 : 0);
     }
 
-    private void fxEnded() {
+    private void fxEnded(boolean completed, long key) {
         fxRunning = false;
+        if (completed) markMateSeen(key);
         localTick = System.currentTimeMillis();
         if (!destroyed && mode == MODE_BOT && !isOver() && board.side != humanColor) botMove();
+    }
+
+    // a mate scene is shown once per game: if the screen was closed (or the opponent's move came while it was
+    // not open), it plays when the game is opened again
+
+    private String mateKey(long key) {
+        return (gameId != null ? gameId : "local" + mode) + ":" + Long.toHexString(key);
+    }
+
+    private boolean mateSeen(long key) {
+        String all = ChessStyle.prefs().getString("epicSeen", "");
+        return ("," + all + ",").contains("," + mateKey(key) + ",");
+    }
+
+    private void markMateSeen(long key) {
+        String all = ChessStyle.prefs().getString("epicSeen", "");
+        java.util.ArrayList<String> list = new java.util.ArrayList<>();
+        for (String x : all.split(",")) if (!x.isEmpty()) list.add(x);
+        list.add(mateKey(key));
+        while (list.size() > 40) list.remove(0);
+        ChessStyle.prefs().edit().putString("epicSeen", TextUtils.join(",", list)).apply();
+    }
+
+    private void maybeShowMate() {
+        if (destroyed || isPaused || boardView == null || fxRunning) return;
+        if (board.moveCount() > 0 && board.status() == ChessBoard.MATE && !mateSeen(board.key)) timeStop();
     }
 
     private void botMove() {

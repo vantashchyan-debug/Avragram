@@ -45,3 +45,6 @@ API_KEYS*
 **.project
 **/.settings
 **.classpath
+
+# Avragram: anime recordings for the mate scene, local builds only (never commit)
+TMessagesProj/src/main/res/raw/chess_tsx_*

@@ -291,11 +291,13 @@ public class ChessBoardView extends View {
         return (flipped ? rank : 7 - rank) * cell();
     }
 
-    private int hiddenSq = -1;
+    private int hiddenSq = -1, hiddenSq2 = -1;
 
-    /** Leaves one square's piece undrawn (it is being shown elsewhere, e.g. by the time-stop scene); -1 shows all. */
-    public void setHiddenSquare(int sq) {
-        hiddenSq = sq;
+    /** Leaves up to two squares' pieces undrawn (the mate scene shows them itself); -1 for none. */
+    public void setHiddenSquares(int a, int b) {
+        if (a == hiddenSq && b == hiddenSq2) return;
+        hiddenSq = a;
+        hiddenSq2 = b;
         invalidate();
     }
 
@@ -441,7 +443,7 @@ public class ChessBoardView extends View {
         }
         for (int s = 0; s < 64; s++) {
             int p = shown[s];
-            if (p == 0 || busy[s] || s == hiddenSq || (dragging && s == dragFrom)) continue;
+            if (p == 0 || busy[s] || s == hiddenSq || s == hiddenSq2 || (dragging && s == dragFrom)) continue;
             drawAt(canvas, p, s, c, set, 1f, 1f, angle, half);
         }
         // captured pieces shrink away, promoted ones pop in
