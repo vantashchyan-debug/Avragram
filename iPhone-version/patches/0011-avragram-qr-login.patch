@@ -1,0 +1,173 @@
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
+index 45ade9c6..14b4fe2d 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
+@@ -323,6 +323,10 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     private let proceedNode: SolidRoundedButtonNode
+     
+     private var qrNode: ASImageNode?
++    // Avragram: log in by scanning a QR code with another logged-in device (no login code needed).
++    private let avraQrButton = HighlightableButtonNode()
++    private var avraQrOverlay: AvraQrLoginOverlayNode?
++    private var avraLastLayout: (size: CGSize, top: CGFloat, bottom: CGFloat)?
+     private let exportTokenDisposable = MetaDisposable()
+     private let tokenEventsDisposable = MetaDisposable()
+     var accountUpdated: ((UnauthorizedAccount) -> Void)?
+@@ -450,6 +454,11 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         self.addSubnode(self.managedAnimationNode)
+         self.contactSyncNode.isHidden = true
+         
++        let avraRu = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
++        self.avraQrButton.setTitle(avraRu ? "QR-код" : "QR code", with: Font.medium(17.0), with: theme.list.itemAccentColor, for: .normal)
++        self.avraQrButton.hitTestSlop = UIEdgeInsets(top: -10.0, left: -10.0, bottom: -10.0, right: -10.0)
++        self.addSubnode(self.avraQrButton)
++        
+         self.noticeNode.highlightAttributeAction = { attributes in
+             if let _ = attributes[NSAttributedString.Key(rawValue: "URL")] {
+                 return NSAttributedString.Key(rawValue: "URL")
+@@ -492,6 +501,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         self.proceedNode.pressed = { [weak self] in
+             self?.checkPhone?()
+         }
++        self.avraQrButton.addTarget(self, action: #selector(self.avraQrPressed), forControlEvents: .touchUpInside)
+         
+         self.animationNode.completed = { [weak self] _ in
+             self?.animationNode.removeFromSupernode()
+@@ -603,6 +613,15 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
+         var insets = layout.insets(options: [])
+         insets.top = layout.statusBarHeight ?? 20.0
++        
++        let avraTop = max(insets.top, layout.safeInsets.top)
++        let avraQrSize = self.avraQrButton.measure(CGSize(width: 200.0, height: 44.0))
++        self.avraQrButton.frame = CGRect(origin: CGPoint(x: layout.size.width - layout.safeInsets.right - 20.0 - avraQrSize.width, y: max(avraTop, navigationBarHeight - 44.0) + floor((44.0 - avraQrSize.height) / 2.0)), size: avraQrSize)
++        self.avraLastLayout = (layout.size, avraTop, layout.intrinsicInsets.bottom)
++        if let overlay = self.avraQrOverlay {
++            overlay.frame = CGRect(origin: CGPoint(), size: layout.size)
++            overlay.update(size: layout.size, topInset: avraTop, bottomInset: layout.intrinsicInsets.bottom)
++        }
+         if let inputHeight = layout.inputHeight, !inputHeight.isZero {
+             insets.bottom = max(inputHeight, insets.bottom)
+         }
+@@ -725,6 +744,38 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         }
+     }
+     
++    @objc private func avraQrPressed() {
++        guard self.avraQrOverlay == nil, self.account != nil else {
++            return
++        }
++        self.view.endEditing(true)
++        let overlay = AvraQrLoginOverlayNode(theme: self.theme)
++        overlay.close = { [weak self] in
++            self?.avraCloseQr()
++        }
++        self.avraQrOverlay = overlay
++        self.qrNode = overlay.qrImageNode
++        self.addSubnode(overlay)
++        if let last = self.avraLastLayout {
++            overlay.frame = CGRect(origin: CGPoint(), size: last.size)
++            overlay.update(size: last.size, topInset: last.top, bottomInset: last.bottom)
++        }
++        overlay.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
++        self.refreshQrToken()
++    }
++    
++    private func avraCloseQr() {
++        guard let overlay = self.avraQrOverlay else {
++            return
++        }
++        self.avraQrOverlay = nil
++        self.qrNode = nil
++        self.exportTokenDisposable.set(nil)
++        overlay.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak overlay] _ in
++            overlay?.removeFromSupernode()
++        })
++    }
++    
+     @objc private func debugQrTap(_ recognizer: UITapGestureRecognizer) {
+         if self.qrNode == nil {
+             let qrNode = ASImageNode()
+@@ -737,7 +788,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     }
+     
+     private func refreshQrToken() {
+-        guard let account = self.account else {
++        guard let account = self.account, self.qrNode != nil else {
+             return
+         }
+         let sharedContext = self.sharedContext
+@@ -804,6 +855,73 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     }
+ }
+ 
++private final class AvraQrLoginOverlayNode: ASDisplayNode {
++    let qrImageNode = ASImageNode()
++    private let qrBackgroundNode = ASDisplayNode()
++    private let titleNode = ImmediateTextNode()
++    private let textNode = ImmediateTextNode()
++    private let closeButton = HighlightableButtonNode()
++    var close: (() -> Void)?
++    
++    init(theme: PresentationTheme) {
++        super.init()
++        let ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
++        self.backgroundColor = theme.list.plainBackgroundColor
++        
++        self.titleNode.attributedText = NSAttributedString(string: ru ? "Вход по QR-коду" : "Log in by QR code", font: Font.bold(26.0), textColor: theme.list.itemPrimaryTextColor)
++        self.titleNode.textAlignment = .center
++        self.titleNode.maximumNumberOfLines = 2
++        
++        let text = ru
++            ? "1. Откройте Telegram (или Avragram) на другом устройстве, где вы уже вошли.\n2. Настройки → Устройства → Подключить устройство.\n3. Наведите камеру на этот код."
++            : "1. Open Telegram (or Avragram) on another device where you are logged in.\n2. Settings → Devices → Link Desktop Device.\n3. Point the camera at this code."
++        self.textNode.attributedText = NSAttributedString(string: text, font: Font.regular(16.0), textColor: theme.list.itemSecondaryTextColor)
++        self.textNode.maximumNumberOfLines = 0
++        self.textNode.lineSpacing = 0.2
++        
++        self.qrBackgroundNode.backgroundColor = .white
++        self.qrBackgroundNode.cornerRadius = 16.0
++        self.qrImageNode.displaysAsynchronously = false
++        
++        self.closeButton.setTitle(ru ? "Закрыть" : "Close", with: Font.medium(17.0), with: theme.list.itemAccentColor, for: .normal)
++        
++        self.addSubnode(self.titleNode)
++        self.addSubnode(self.qrBackgroundNode)
++        self.addSubnode(self.qrImageNode)
++        self.addSubnode(self.textNode)
++        self.addSubnode(self.closeButton)
++        self.closeButton.addTarget(self, action: #selector(self.closePressed), forControlEvents: .touchUpInside)
++    }
++    
++    @objc private func closePressed() {
++        self.close?()
++    }
++    
++    func update(size: CGSize, topInset: CGFloat, bottomInset: CGFloat) {
++        let width = min(size.width, 430.0)
++        let sideInset: CGFloat = 32.0
++        let originX = floor((size.width - width) / 2.0)
++        
++        let closeSize = self.closeButton.measure(CGSize(width: 200.0, height: 44.0))
++        self.closeButton.frame = CGRect(origin: CGPoint(x: size.width - 20.0 - closeSize.width, y: topInset + floor((44.0 - closeSize.height) / 2.0)), size: closeSize)
++        
++        var y = topInset + 64.0
++        let titleSize = self.titleNode.updateLayout(CGSize(width: width - sideInset * 2.0, height: 100.0))
++        self.titleNode.frame = CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: y), size: titleSize)
++        y += titleSize.height + 28.0
++        
++        let qrSide: CGFloat = 200.0
++        let qrPadding: CGFloat = 16.0
++        let qrBackgroundFrame = CGRect(origin: CGPoint(x: floor((size.width - qrSide - qrPadding * 2.0) / 2.0), y: y), size: CGSize(width: qrSide + qrPadding * 2.0, height: qrSide + qrPadding * 2.0))
++        self.qrBackgroundNode.frame = qrBackgroundFrame
++        self.qrImageNode.frame = qrBackgroundFrame.insetBy(dx: qrPadding, dy: qrPadding)
++        y += qrBackgroundFrame.height + 28.0
++        
++        let textSize = self.textNode.updateLayout(CGSize(width: width - sideInset * 2.0, height: .greatestFiniteMagnitude))
++        self.textNode.frame = CGRect(origin: CGPoint(x: originX + sideInset, y: y), size: textSize)
++    }
++}
++
+ final class PhoneConfirmationController: ViewController {
+     private var controllerNode: Node {
+         return self.displayNode as! Node
