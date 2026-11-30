@@ -1,0 +1,266 @@
+diff --git a/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift b/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
+index 54ad055f..14aeb6e9 100644
+--- a/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
++++ b/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
+@@ -177,11 +177,7 @@ func sgPeerInfoSettingsItems(context: AccountContext, paymentsEnabled: Bool, pre
+     }
+ 
+     var items: [PeerInfoScreenItem] = []
+-    if paymentsEnabled || context.sharedContext.immediateSGStatus.status > 1 {
+-        items.append(PeerInfoScreenDisclosureItem(id: 0, label: swiftgramProLabel, text: "Swiftgram Pro", icon: PresentationResourcesSettings.swiftgramPro, action: {
+-            interaction.openSettings(.swiftgramPro)
+-        }))
+-    }
++    let _ = swiftgramProLabel // Avragram: no "Swiftgram Pro" row
+     items.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "Avragram", icon: PresentationResourcesSettings.swiftgram, action: {
+         interaction.openSettings(.swiftgram)
+     }))
+diff --git a/Swiftgram/SGSettingsUI/Sources/SGSettingsController.swift b/Swiftgram/SGSettingsUI/Sources/SGSettingsController.swift
+index 2a7ab110..96f755d3 100644
+--- a/Swiftgram/SGSettingsUI/Sources/SGSettingsController.swift
++++ b/Swiftgram/SGSettingsUI/Sources/SGSettingsController.swift
+@@ -724,7 +724,7 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
+         
+         let entries = SGControllerEntries(presentationData: presentationData, callListSettings: callListSettings, experimentalUISettings: experimentalUISettings, appConfiguration: appConfiguration, nameColors: PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors), state: state)
+         
+-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Swiftgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Интерфейс и чаты" : "Interface & chats"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+         
+         // TODO(swiftgram): focusOnItemTag support
+         /* var index = 0
+diff --git a/Swiftgram/SGTelegramUIExtensions/Sources/SGTelegramUIExtensions.swift b/Swiftgram/SGTelegramUIExtensions/Sources/SGTelegramUIExtensions.swift
+index ae932d12..799304d5 100644
+--- a/Swiftgram/SGTelegramUIExtensions/Sources/SGTelegramUIExtensions.swift
++++ b/Swiftgram/SGTelegramUIExtensions/Sources/SGTelegramUIExtensions.swift
+@@ -211,7 +211,7 @@ func sgInsertContextMenu(actions: inout [ContextMenuItem], sgActions: inout [Con
+     })), at: 0)
+     sgActions.insert(.separator, at: 1)
+     let sgItems = sgActions
+-    let swiftgramSubMenu: ContextMenuItem = .action(ContextMenuActionItem(text: "Swiftgram", icon: { theme in
++    let swiftgramSubMenu: ContextMenuItem = .action(ContextMenuActionItem(text: "Avragram", icon: { theme in
+         return generateTintedImage(image: UIImage(bundleImageName: "SwiftgramContextMenu"), color: theme.actionSheet.primaryTextColor)
+     }, action: { c, _ in
+         popSGItems = { [weak c] in
+diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
+index d5c7ce38..24b28160 100644
+--- a/submodules/ChatListUI/Sources/ChatListController.swift
++++ b/submodules/ChatListUI/Sources/ChatListController.swift
+@@ -2616,7 +2616,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+                             if hasPasscode {
+                                 let _ = ApplicationSpecificNotice.setPasscodeLockTips(accountManager: strongSelf.context.sharedContext.accountManager).startStandalone()
+                                 
+-                                let tooltipController = TooltipController(content: .text(strongSelf.presentationData.strings.DialogList_PasscodeLockHelp.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */), baseFontSize: strongSelf.presentationData.listsFontSize.baseDisplaySize, dismissByTapOutside: true)
++                                let tooltipController = TooltipController(content: .text(strongSelf.presentationData.strings.DialogList_PasscodeLockHelp.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */), baseFontSize: strongSelf.presentationData.listsFontSize.baseDisplaySize, dismissByTapOutside: true)
+                                 strongSelf.present(tooltipController, in: .window(.root), with: TooltipControllerPresentationArguments(sourceViewAndRect: { [weak self] in
+                                     if let self, let componentView = self.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView(), let lockViewFrame = storyPeerListView.lockViewFrame() {
+                                         return (storyPeerListView, lockViewFrame.offsetBy(dx: 4.0, dy: 14.0))
+diff --git a/submodules/DebugSettingsUI/Sources/DebugController.swift b/submodules/DebugSettingsUI/Sources/DebugController.swift
+index 390593d5..725ef59b 100644
+--- a/submodules/DebugSettingsUI/Sources/DebugController.swift
++++ b/submodules/DebugSettingsUI/Sources/DebugController.swift
+@@ -1068,7 +1068,7 @@ private enum DebugControllerEntry: ItemListNodeEntry {
+         switch self {
+         // MARK: Swiftgram
+         case .SGDebug:
+-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Swiftgram Debug", label: "", sectionId: self.section, style: .blocks, action: {
++            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Avragram Debug", label: "", sectionId: self.section, style: .blocks, action: {
+                 guard let context = arguments.context else {
+                     return
+                 }
+@@ -2024,7 +2024,7 @@ private enum DebugControllerEntry: ItemListNodeEntry {
+             let bundleId = bundle.bundleIdentifier ?? ""
+             let bundleVersion = bundle.infoDictionary?["CFBundleShortVersionString"] ?? ""
+             let bundleBuild = bundle.infoDictionary?[kCFBundleVersionKey as String] ?? ""
+-            return ItemListTextItem(presentationData: presentationData, text: .plain("Telegram for iOS \(bundleVersion) (\(bundleBuild))\n\(bundleId)".replacingOccurrences(of: "Telegram", with: "Swiftgram")), sectionId: self.section, textAlignment: .center) // MARK: Swiftgram
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Telegram for iOS \(bundleVersion) (\(bundleBuild))\n\(bundleId)".replacingOccurrences(of: "Telegram", with: "Avragram")), sectionId: self.section, textAlignment: .center) // MARK: Swiftgram
+         case .collectCpuProfile:
+             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Collect CPU Profile (10s)", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                 let presentationData = arguments.sharedContext.currentPresentationData.with { $0 }
+diff --git a/submodules/PasscodeUI/Sources/PasscodeEntryController.swift b/submodules/PasscodeUI/Sources/PasscodeEntryController.swift
+index 54f5576b..10a36a47 100644
+--- a/submodules/PasscodeUI/Sources/PasscodeEntryController.swift
++++ b/submodules/PasscodeUI/Sources/PasscodeEntryController.swift
+@@ -419,7 +419,7 @@ public final class PasscodeEntryController: ViewController {
+         let biometricAuthentication = self.appLockContext.beginBiometricAuthentication()
+         self.biometricAuthenticationDisposable.set(biometricAuthentication)
+         
+-        self.biometricsDisposable.set((LocalAuth.auth(reason: self.presentationData.strings.EnterPasscode_TouchId.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */) |> deliverOnMainQueue).start(next: { [weak self] result, evaluatedPolicyDomainState in
++        self.biometricsDisposable.set((LocalAuth.auth(reason: self.presentationData.strings.EnterPasscode_TouchId.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */) |> deliverOnMainQueue).start(next: { [weak self] result, evaluatedPolicyDomainState in
+             biometricAuthentication.dispose()
+             guard let strongSelf = self, strongSelf.authenticationLifecycle.acceptsResult(generation: generation) else {
+                 return
+diff --git a/submodules/PasscodeUI/Sources/PasscodeEntryControllerNode.swift b/submodules/PasscodeUI/Sources/PasscodeEntryControllerNode.swift
+index 10462d6d..055e557f 100644
+--- a/submodules/PasscodeUI/Sources/PasscodeEntryControllerNode.swift
++++ b/submodules/PasscodeUI/Sources/PasscodeEntryControllerNode.swift
+@@ -416,7 +416,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
+                 }
+             }
+         }
+-        self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
++        self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .none)
+     }
+     
+     func animateIn(iconFrame: CGRect, completion: @escaping () -> Void = {}) {
+@@ -491,7 +491,7 @@ final class PasscodeEntryControllerNode: ASDisplayNode {
+             
+             if self.arguments.displayAppLock {
+                 Queue.mainQueue().after(1.5, {
+-                    self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .crossFade)
++                    self.titleNode.setAttributedText(NSAttributedString(string: self.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */, font: titleFont, textColor: .white), animation: .crossFade)
+                     if let validLayout = self.validLayout {
+                         self.containerLayoutUpdated(validLayout, navigationBarHeight: 0.0, transition: .animated(duration: 0.5, curve: .easeInOut))
+                     }
+diff --git a/submodules/PasscodeUI/Sources/PasscodeSetupControllerNode.swift b/submodules/PasscodeUI/Sources/PasscodeSetupControllerNode.swift
+index 0041b532..e551a13c 100644
+--- a/submodules/PasscodeUI/Sources/PasscodeSetupControllerNode.swift
++++ b/submodules/PasscodeUI/Sources/PasscodeSetupControllerNode.swift
+@@ -116,7 +116,7 @@ final class PasscodeSetupControllerNode: ASDisplayNode {
+             case .entry:
+                 self.modeButtonNode.isHidden = true
+                 self.modeButtonNode.isAccessibilityElement = false
+-                text = self.presentationData.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */
++                text = self.presentationData.strings.EnterPasscode_EnterPasscode.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */
+             case let .setup(change, _):
+                 if change {
+                     text = self.presentationData.strings.EnterPasscode_EnterNewPasscodeChange
+diff --git a/submodules/SettingsUI/Sources/Data and Storage/WebBrowserSettingsController.swift b/submodules/SettingsUI/Sources/Data and Storage/WebBrowserSettingsController.swift
+index c6b95896..bcc79ce0 100644
+--- a/submodules/SettingsUI/Sources/Data and Storage/WebBrowserSettingsController.swift	
++++ b/submodules/SettingsUI/Sources/Data and Storage/WebBrowserSettingsController.swift	
+@@ -329,7 +329,7 @@ private func webBrowserSettingsControllerEntries(context: AccountContext, presen
+     let defaultExternalBrowser = localSettings.defaultWebBrowser ?? "default"
+     
+     entries.append(.browserHeader(presentationData.theme, presentationData.strings.WebBrowser_OpenLinksIn_Title))
+-    entries.append(.browser(presentationData.theme, presentationData.strings.WebBrowser_Telegram.replacingOccurrences(of: "Telegram", with: "Swiftgram"), nil, nil, !accountSettings.openExternalBrowser, 0))
++    entries.append(.browser(presentationData.theme, presentationData.strings.WebBrowser_Telegram.replacingOccurrences(of: "Telegram", with: "Avragram"), nil, nil, !accountSettings.openExternalBrowser, 0))
+         // MARK: Swiftgram
+     entries.append(.browser(presentationData.theme, presentationData.strings.WebBrowser_InAppSafari, .safari, "inApp", accountSettings.openExternalBrowser && localSettings.defaultWebBrowser == "inApp", 1))
+     var index: Int32 = 2
+diff --git a/submodules/SettingsUI/Sources/Privacy and Security/PrivacyAndSecurityController.swift b/submodules/SettingsUI/Sources/Privacy and Security/PrivacyAndSecurityController.swift
+index e58c0276..04803ce0 100644
+--- a/submodules/SettingsUI/Sources/Privacy and Security/PrivacyAndSecurityController.swift	
++++ b/submodules/SettingsUI/Sources/Privacy and Security/PrivacyAndSecurityController.swift	
+@@ -1637,7 +1637,7 @@ public func privacyAndSecurityController(
+                 }
+             }
+         } else {
+-            defaultWebBrowser = presentationData.strings.WebBrowser_Telegram.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */
++            defaultWebBrowser = presentationData.strings.WebBrowser_Telegram.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */
+         }
+         
+         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: privacyAndSecurityControllerEntries(presentationData: presentationData, state: state, privacySettings: privacySettings, accessChallengeData: accessChallengeData.data, blockedPeerCount: blockedPeersState.totalCount, activeWebsitesCount: activeWebsitesState.sessions.count, hasTwoStepAuth: twoStepAuth.0, twoStepAuthData: twoStepAuth.1, hasPasskeys: passkeys.0, displayPasskeys: displayPasskeys, canAutoarchive: canAutoarchive, isPremiumDisabled: isPremiumDisabled, isPremium: isPremium, loginEmail: loginEmail, accountPeer: accountPeer, defaultWebBrowser: defaultWebBrowser, appConfiguration: appConfiguration), style: .blocks, ensureVisibleItemTag: focusOnItemTag, animateChanges: false)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 5f1e30c2..5b8fadcd 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -7429,7 +7429,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+ 
+         // MARK: Swiftgram
+         #if DEBUG
+-        items.append(.action(ContextMenuActionItem(text: "Swiftgram Debug", icon: { theme in
++        items.append(.action(ContextMenuActionItem(text: "Avragram Debug", icon: { theme in
+             return generateTintedImage(image: nil, color: theme.contextMenu.primaryColor)
+         }, action: { [weak self] _, f in
+             guard let self = self else {
+@@ -7843,7 +7843,7 @@ extension PeerInfoScreenImpl {
+ 
+         // MARK: Swiftgram
+         #if DEBUG
+-        items.append(.action(ContextMenuActionItem(text: "Swiftgram Debug", icon: { theme in
++        items.append(.action(ContextMenuActionItem(text: "Avragram Debug", icon: { theme in
+             return generateTintedImage(image: nil, color: theme.contextMenu.primaryColor)
+         }, action: { [weak self] _, f in
+             guard let self = self else {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+index bb35640b..745ed178 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+@@ -298,7 +298,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+     
+     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
+     let isPremiumDisabled = premiumConfiguration.isPremiumDisabled
+-    if !isPremiumDisabled || context.isPremium {
++    if false && (!isPremiumDisabled || context.isPremium) { // Avragram: no Telegram Premium row
+         items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 100, label: .text(""), text: presentationData.strings.Settings_Premium, icon: PresentationResourcesSettings.premium, action: {
+             interaction.openSettings(.premium)
+         }))
+@@ -337,7 +337,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+             }))
+         }
+     }
+-    if !isPremiumDisabled || context.isPremium {
++    if false && (!isPremiumDisabled || context.isPremium) { // Avragram: no Telegram Business row
+         items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 104, label: .text(""), additionalBadgeLabel: nil, text: presentationData.strings.Settings_Business, icon: PresentationResourcesSettings.business, action: {
+             interaction.openSettings(.businessSetup)
+         }))
+diff --git a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryItemContentComponent.swift b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryItemContentComponent.swift
+index 4f7a1caa..f2311e60 100644
+--- a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryItemContentComponent.swift
++++ b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryItemContentComponent.swift
+@@ -1340,7 +1340,7 @@ final class StoryItemContentComponent: Component {
+                             foreground: environment.theme.list.itemCheckColors.foregroundColor,
+                             pressedColor: environment.theme.list.itemCheckColors.fillColor.withMultipliedAlpha(0.7)
+                         ),
+-                        content: AnyComponentWithIdentity(id: AnyHashable(""), component: AnyComponent(Text(text: component.strings.Story_UnsupportedAction.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */, font: Font.semibold(17.0), color: environment.theme.list.itemCheckColors.foregroundColor
++                        content: AnyComponentWithIdentity(id: AnyHashable(""), component: AnyComponent(Text(text: component.strings.Story_UnsupportedAction.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */, font: Font.semibold(17.0), color: environment.theme.list.itemCheckColors.foregroundColor
+                         ))),
+                         isEnabled: true,
+                         displaysProgress: false,
+diff --git a/submodules/TelegramUI/Components/UnsupportedContentPill/Sources/UnsupportedContentPill.swift b/submodules/TelegramUI/Components/UnsupportedContentPill/Sources/UnsupportedContentPill.swift
+index a8b444bf..30355a77 100644
+--- a/submodules/TelegramUI/Components/UnsupportedContentPill/Sources/UnsupportedContentPill.swift
++++ b/submodules/TelegramUI/Components/UnsupportedContentPill/Sources/UnsupportedContentPill.swift
+@@ -42,7 +42,7 @@ public struct UnsupportedContentPillStrings: Equatable {
+     public init(strings: PresentationStrings) {
+         self.init(
+             title: strings.Conversation_UnsupportedMedia_Title,
+-            text: strings.Conversation_UnsupportedMedia_Text.replacingOccurrences(of: "Telegram", with: "Swiftgram"), // MARK: Swiftgram
++            text: strings.Conversation_UnsupportedMedia_Text.replacingOccurrences(of: "Telegram", with: "Avragram"), // MARK: Swiftgram
+             action: strings.Conversation_UnsupportedMedia_Action
+         )
+     }
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenLinkContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenLinkContextMenu.swift
+index 88499245..02a7ced6 100644
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenLinkContextMenu.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenLinkContextMenu.swift
+@@ -30,7 +30,7 @@ private enum ChatLinkReverseOpenTarget {
+     func title(strings: PresentationStrings) -> String {
+         switch self {
+         case .inApp:
+-            return strings.WebBrowser_Exception_OpenInApp.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */
++            return strings.WebBrowser_Exception_OpenInApp.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */
+         case .externalBrowser:
+             return strings.WebBrowser_Exception_OpenInBrowser
+         }
+@@ -254,7 +254,7 @@ extension ChatControllerImpl {
+                     }))
+ 
+                     if let openMode {
+-                        let reverseText = openMode.shouldOpenInApp ? self.presentationData.strings.Chat_ContextMenu_OpenInBrowser : self.presentationData.strings.Chat_ContextMenu_OpenInApp.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */
++                        let reverseText = openMode.shouldOpenInApp ? self.presentationData.strings.Chat_ContextMenu_OpenInBrowser : self.presentationData.strings.Chat_ContextMenu_OpenInApp.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */
+                         items.append(ActionSheetButtonItem(title: reverseText, color: .accent, action: { [weak self, weak actionSheet] in
+                             actionSheet?.dismissAnimated()
+                             guard let self else {
+@@ -384,7 +384,7 @@ extension ChatControllerImpl {
+             )
+ 
+             if let openMode {
+-                let reverseText = openMode.shouldOpenInApp ? self.presentationData.strings.Chat_ContextMenu_OpenInBrowser : self.presentationData.strings.Chat_ContextMenu_OpenInApp.replacingOccurrences(of: "Telegram", with: "Swiftgram") /* MARK: Swiftgram */
++                let reverseText = openMode.shouldOpenInApp ? self.presentationData.strings.Chat_ContextMenu_OpenInBrowser : self.presentationData.strings.Chat_ContextMenu_OpenInApp.replacingOccurrences(of: "Telegram", with: "Avragram") /* MARK: Swiftgram */
+                 items.append(
+                     .action(ContextMenuActionItem(text: reverseText, icon: { theme in return generateTintedImage(image: openMode.shouldOpenInApp ? UIImage(bundleImageName: "Chat/Context Menu/Globe") : UIImage(bundleImageName: "Chat/Context Menu/Browser"), color: theme.contextMenu.primaryColor) }, action: { [weak self] _, f in
+                         f(.default)
+diff --git a/submodules/TelegramUpdateUI/Sources/UpdateInfoController.swift b/submodules/TelegramUpdateUI/Sources/UpdateInfoController.swift
+index 22566000..14e33430 100644
+--- a/submodules/TelegramUpdateUI/Sources/UpdateInfoController.swift
++++ b/submodules/TelegramUpdateUI/Sources/UpdateInfoController.swift
+@@ -85,7 +85,7 @@ private func updateInfoControllerEntries(theme: PresentationTheme, strings: Pres
+     var entries: [UpdateInfoControllerEntry] = []
+     
+     entries.append(.info(theme, appIcon, strings.Update_AppVersion(appUpdateInfo.version).string, appUpdateInfo.text, appUpdateInfo.entities))
+-    entries.append(.update(theme, strings.Update_UpdateApp.replacingOccurrences(of: "Telegram", with: "Swiftgram"))) // MARK: Swiftgram
++    entries.append(.update(theme, strings.Update_UpdateApp.replacingOccurrences(of: "Telegram", with: "Avragram"))) // MARK: Swiftgram
+     
+     return entries
+ }

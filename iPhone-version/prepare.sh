@@ -44,6 +44,32 @@ for f in "$SG"/Telegram/Telegram-iOS/*.lproj/Localizable.strings; do
     || sed -i -e 's/^"Tour.Title1" = "Swiftgram";/"Tour.Title1" = "Avragram";/' -e 's/^"Application.Name" = "Swiftgram";/"Application.Name" = "Avragram";/' "$f"
 done
 
+# 2c. Every other UI text: "Swiftgram" → "Avragram" in the VALUES of Telegram's and Swiftgram's strings
+#     (keys stay, the code looks texts up by them)
+python3 - "$SG" <<'PY'
+import glob, os, re, sys
+sg = sys.argv[1]
+files = glob.glob(os.path.join(sg, "Telegram/Telegram-iOS/*.lproj/*.strings")) + glob.glob(os.path.join(sg, "Swiftgram/SGStrings/Strings/*.lproj/*.strings"))
+line = re.compile(r'^(\s*"(?:[^"\\]|\\.)*"\s*=\s*)(".*)$')
+changed = 0
+for f in files:
+    raw = open(f, "rb").read()
+    enc = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8"
+    text = raw.decode(enc)
+    out = []
+    for l in text.split("\n"):
+        m = line.match(l)
+        if m and ("Swiftgram" in m.group(2) or "SWIFTGRAM" in m.group(2)):
+            l = m.group(1) + m.group(2).replace("Swiftgram", "Avragram").replace("SWIFTGRAM", "AVRAGRAM")
+            changed += 1
+        out.append(l)
+    open(f, "wb").write("\n".join(out).encode(enc))
+print("Avragram strings: %d texts renamed" % changed)
+PY
+
+# 2d. The Settings → Avragram row icon is ours (overlay adds Avragram.png; drop Swiftgram's PDF)
+rm -f "$SG/Swiftgram/SGSettingsUI/Images.xcassets/SwiftgramSettings.imageset/Swiftgram.pdf"
+
 # 3. App icon
 cp "$HERE/branding/AppIcon.png" "$SG/Telegram/Telegram-iOS/DefaultAppIcon.xcassets/AppIconLLC.appiconset/Swiftgram.png"
 # iOS 26+ takes the home screen icon from the Icon Composer package (glass layers)

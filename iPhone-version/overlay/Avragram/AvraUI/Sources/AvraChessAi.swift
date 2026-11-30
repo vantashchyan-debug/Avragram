@@ -3,7 +3,7 @@ import Foundation
 /// AvraBot (port of the Android ChessAi): iterative deepening alpha-beta with quiescence search,
 /// MVV-LVA ordering and piece-square tables. Four levels from ~600 to ~1800.
 public final class AvraChessAi {
-    public static let levelNames = ["Новичок", "Любитель", "Разрядник", "Мастер"]
+    public static let levelNames = [L("Новичок", "Beginner"), L("Любитель", "Amateur"), L("Разрядник", "Club player"), L("Мастер", "Master")]
     public static let levelRating = [600, 1000, 1400, 1800]
     private static let depth = [1, 2, 3, 6]
     private static let timeMs = [300.0, 600.0, 1200.0, 2200.0]

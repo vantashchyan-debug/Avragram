@@ -334,7 +334,7 @@ struct AvraSeaOnlineScreen: View {
                 if let g = AvraSeaNet.games[gameId] {
                     content(g)
                 } else {
-                    Text("Бой ещё не пришёл. Если тебе бросили вызов только что, подожди пару секунд.").foregroundColor(.white).padding(30)
+                    Text(L("Бой ещё не пришёл. Если тебе бросили вызов только что, подожди пару секунд.", "The battle has not arrived yet. If you were challenged just now, wait a couple of seconds.")).foregroundColor(.white).padding(30)
                 }
             }
             .padding(16)
@@ -342,14 +342,14 @@ struct AvraSeaOnlineScreen: View {
         }
         .background(Color(red: 0.02, green: 0.09, blue: 0.15).ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(for: AvraOnline.changed)) { _ in refresh += 1 }
-        .sgNavigationTitle("Морской бой")
+        .sgNavigationTitle(L("Морской бой", "Sea battle"))
     }
 
     @ViewBuilder
     private func content(_ g: AvraSeaOnlineGame) -> some View {
         if g.state == AvraSeaNet.inviteIn {
-            Text("\(g.oppName.isEmpty ? "Соперник" : g.oppName) вызывает на бой").font(.headline).foregroundColor(.white)
-            Text("Расставь флот: перетаскивай корабли, нажми, чтобы повернуть").font(.footnote).foregroundColor(.white.opacity(0.7))
+            Text(L("\(g.oppName.isEmpty ? "Соперник" : g.oppName) вызывает на бой", "\(g.oppName.isEmpty ? "Opponent" : g.oppName) challenges you")).font(.headline).foregroundColor(.white)
+            Text(L("Расставь флот: перетаскивай корабли, нажми, чтобы повернуть", "Place your fleet: drag ships, tap to rotate")).font(.footnote).foregroundColor(.white.opacity(0.7))
             AvraSeaGrid(marks: [AvraSeaMark](repeating: .unknown, count: 100), ships: fleet.ships, showShips: true, active: false,
                         onShipTap: { i in
                             var s = fleet.ships[i]; s.vertical.toggle()
@@ -362,9 +362,9 @@ struct AvraSeaOnlineScreen: View {
                             return true
                         })
             HStack {
-                Button("🎲 Случайно") { withAnimation(.spring()) { fleet = AvraSeaBoard.random() } }.buttonStyle(.bordered).tint(.white)
-                Button("⚓ Принять бой") { AvraSeaNet.accept(gameId, fleet: fleet) }.buttonStyle(.borderedProminent)
-                Button("Отклонить") { AvraSeaNet.decline(gameId) }.buttonStyle(.bordered).tint(.red)
+                Button(L("🎲 Случайно", "🎲 Random")) { withAnimation(.spring()) { fleet = AvraSeaBoard.random() } }.buttonStyle(.bordered).tint(.white)
+                Button(L("⚓ Принять бой", "⚓ Accept battle")) { AvraSeaNet.accept(gameId, fleet: fleet) }.buttonStyle(.borderedProminent)
+                Button(L("Отклонить", "Decline")) { AvraSeaNet.decline(gameId) }.buttonStyle(.bordered).tint(.red)
             }
         } else {
             let mine = AvraSeaNet.decode(g.myLayout)
@@ -373,30 +373,30 @@ struct AvraSeaOnlineScreen: View {
             let over = g.state == AvraSeaNet.finished
             Text(title(g)).font(.title3.bold()).foregroundColor(over && g.winner > 0 ? .yellow : .white)
             if over {
-                Text(g.cheat ? "⚠️ Ответы соперника не совпадают с его расстановкой — жульничество!" : g.verified ? "✅ Флот соперника проверен: всё честно" : "⏳ Ждём раскрытия флота соперника")
+                Text(g.cheat ? L("⚠️ Ответы соперника не совпадают с его расстановкой — жульничество!", "⚠️ The opponent's answers do not match their fleet: cheating!") : g.verified ? L("✅ Флот соперника проверен: всё честно", "✅ Opponent's fleet verified: all fair") : L("⏳ Ждём раскрытия флота соперника", "⏳ Waiting for the opponent's fleet to be revealed"))
                     .font(.footnote).foregroundColor(.white.opacity(0.8))
             }
-            Text("Воды: \(g.oppName.isEmpty ? "соперник" : g.oppName)").font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(L("Воды: \(g.oppName.isEmpty ? "соперник" : g.oppName)", "Waters: \(g.oppName.isEmpty ? "opponent" : g.oppName)")).font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
             AvraSeaGrid(marks: AvraSeaKnowledge.marks(myShots), ships: over ? AvraSeaNet.decode(g.oppLayout).ships : [], showShips: over && !g.oppLayout.isEmpty,
                         active: g.myTurn, onCell: { AvraSeaNet.fire(gameId, cell: $0) })
-            Text("Твой флот").font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(L("Твой флот", "Your fleet")).font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
             AvraSeaGrid(marks: AvraSeaKnowledge.marks(theirShots), ships: mine.ships, showShips: true, active: false).padding(.horizontal, 40)
             if g.state == AvraSeaNet.inviteOut {
-                Button("✖ Отменить вызов") { AvraSeaNet.decline(gameId) }.buttonStyle(.bordered).tint(.white)
+                Button(L("✖ Отменить вызов", "✖ Cancel challenge")) { AvraSeaNet.decline(gameId) }.buttonStyle(.bordered).tint(.white)
             } else if g.state == AvraSeaNet.active {
-                Button("🏳 Сдаться") { AvraSeaNet.resign(gameId) }.buttonStyle(.bordered).tint(.red)
+                Button(L("🏳 Сдаться", "🏳 Resign")) { AvraSeaNet.resign(gameId) }.buttonStyle(.bordered).tint(.red)
             }
         }
     }
 
     private func title(_ g: AvraSeaOnlineGame) -> String {
         switch g.state {
-        case AvraSeaNet.inviteOut: return "⏳ Ждём друга"
-        case AvraSeaNet.declined: return "Вызов отклонён"
-        case AvraSeaNet.finished: return g.winner > 0 ? "🏆 Победа!" : "💀 Поражение"
+        case AvraSeaNet.inviteOut: return L("⏳ Ждём друга", "⏳ Waiting for your friend")
+        case AvraSeaNet.declined: return L("Вызов отклонён", "Challenge declined")
+        case AvraSeaNet.finished: return g.winner > 0 ? L("🏆 Победа!", "🏆 Victory!") : L("💀 Поражение", "💀 Loss")
         default:
-            if g.turn == "?" { return "Снаряд летит…" }
-            return g.myTurn ? "🎯 Твой выстрел!" : "Ход соперника"
+            if g.turn == "?" { return L("Снаряд летит…", "Shell in flight…") }
+            return g.myTurn ? L("🎯 Твой выстрел!", "🎯 Your shot!") : L("Ход соперника", "Opponent's move")
         }
     }
 }
@@ -410,17 +410,17 @@ struct AvraSeaOnlineLobby: View {
     var body: some View {
         Form {
             Section {
-                Button("Вызвать друга") { pickFriend() }
-                Text("Флот расставится случайно; поменять его можно в бою против бота. Друг расставит свой и примет бой.")
+                Button(L("Вызвать друга", "Challenge a friend")) { pickFriend() }
+                Text(L("Флот расставится случайно; поменять его можно в бою против бота. Друг расставит свой и примет бой.", "Your fleet is placed at random; you can change it in a battle against the bot. Your friend places theirs and accepts."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
-            Section(header: Text("Бои")) {
-                if games.isEmpty { Text("Пока нет онлайн-боёв").foregroundColor(theme.secondaryTextColor) }
+            Section(header: Text(L("Бои", "Battles"))) {
+                if games.isEmpty { Text(L("Пока нет онлайн-боёв", "No online battles yet")).foregroundColor(theme.secondaryTextColor) }
                 ForEach(games) { g in
-                    Button(action: { navigation?.push(title: "Морской бой") { AvraSeaOnlineScreen(gameId: g.id) } }) {
+                    Button(action: { navigation?.push(title: L("Морской бой", "Sea battle")) { AvraSeaOnlineScreen(gameId: g.id) } }) {
                         VStack(alignment: .leading) {
-                            Text(g.oppName.isEmpty ? "Соперник" : g.oppName).foregroundColor(theme.primaryTextColor)
-                            Text(g.state == AvraSeaNet.inviteIn ? "📨 Тебе бросили вызов" : g.state == AvraSeaNet.finished ? (g.winner > 0 ? "🏆 Победа" : "💀 Поражение") : g.myTurn ? "🎯 Твой выстрел" : "Ход соперника")
+                            Text(g.oppName.isEmpty ? L("Соперник", "Opponent") : g.oppName).foregroundColor(theme.primaryTextColor)
+                            Text(g.state == AvraSeaNet.inviteIn ? L("📨 Тебе бросили вызов", "📨 You have been challenged") : g.state == AvraSeaNet.finished ? (g.winner > 0 ? L("🏆 Победа", "🏆 Win") : L("💀 Поражение", "💀 Loss")) : g.myTurn ? L("🎯 Твой выстрел", "🎯 Your shot") : L("Ход соперника", "Opponent's move"))
                                 .font(.footnote).foregroundColor(theme.secondaryTextColor)
                         }
                     }
@@ -431,17 +431,17 @@ struct AvraSeaOnlineLobby: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AvraOnline.changed)) { _ in games = AvraSeaNet.list() }
-        .sgNavigationTitle("Морской бой онлайн")
+        .sgNavigationTitle(L("Морской бой онлайн", "Sea battle online"))
     }
 
     private func pickFriend() {
         guard let context = AvraOnline.context else { return }
-        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats, .onlyWriteable, .excludeDisabled], hasChatListSelector: true, hasContactSelector: true, hasGlobalSearch: false, title: "Кого вызвать"))
+        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats, .onlyWriteable, .excludeDisabled], hasChatListSelector: true, hasContactSelector: true, hasGlobalSearch: false, title: L("Кого вызвать", "Who to challenge")))
         controller.peerSelected = { [weak controller] peer, _ in
             controller?.dismiss()
             guard case let .user(user) = peer, user.botInfo == nil, peer.id != context.account.peerId else { return }
             let g = AvraSeaNet.invite(peer: AvraOnline.userId(peer.id), name: user.addressName.map { "@" + $0 } ?? peer.debugDisplayTitle, fleet: AvraSeaBoard.random())
-            navigation?.push(title: "Морской бой") { AvraSeaOnlineScreen(gameId: g.id) }
+            navigation?.push(title: L("Морской бой", "Sea battle")) { AvraSeaOnlineScreen(gameId: g.id) }
         }
         navigation?.push(controller)
     }

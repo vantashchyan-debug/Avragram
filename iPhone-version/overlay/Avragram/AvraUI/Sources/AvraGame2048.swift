@@ -123,7 +123,7 @@ struct Avra2048Screen: View {
             }
             .aspectRatio(1, contentMode: .fit)
             if m.won {
-                Text("🎉 2048! Играем дальше").font(.headline).foregroundColor(theme.accentColor)
+                Text(L("🎉 2048! Играем дальше", "🎉 2048! Keep playing")).font(.headline).foregroundColor(theme.accentColor)
             }
         }
     }

@@ -38,6 +38,16 @@ jobs:
           AVRA_API_HASH: ${{ secrets.AVRA_API_HASH }}
         run: bash iPhone-version/prepare.sh /Users/Shared/telegram-ios
 
+      # Bazel disk cache between runs: only changed modules are recompiled (first run still builds everything).
+      - name: Restore build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /Users/Shared/bazel-cache
+          key: avragram-ios-bazel-${{ hashFiles('iPhone-version/SWIFTGRAM_COMMIT') }}-${{ github.run_id }}
+          restore-keys: |
+            avragram-ios-bazel-${{ hashFiles('iPhone-version/SWIFTGRAM_COMMIT') }}-
+            avragram-ios-bazel-
+
       - name: Build
         run: |
           set -e
@@ -45,8 +55,11 @@ jobs:
           XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
           sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          mkdir -p /Users/Shared/bazel-cache
+          du -sh /Users/Shared/bazel-cache || true
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="/private/var/tmp/_bazel_containerhost" \
+            --cacheDir=/Users/Shared/bazel-cache \
             build --continueOnError \
             --configurationPath="build-system/avragram-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
@@ -57,6 +70,39 @@ jobs:
           [ -z "$IPA" ] && IPA=$(ls bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.ipa | head -1)
           cp "$IPA" "$GITHUB_WORKSPACE/out/Avragram-iOS.ipa"
           ls -la "$GITHUB_WORKSPACE/out"
+
+      # GitHub keeps 10 GB of caches per repo: drop the least recently used entries down to 8 GB before saving.
+      - name: Trim build cache
+        if: always()
+        run: |
+          python3 - <<'TRIM'
+          import os
+          root, limit = "/Users/Shared/bazel-cache", 8 * 1024 ** 3
+          files = []
+          for d, _, names in os.walk(root):
+              for n in names:
+                  p = os.path.join(d, n)
+                  try:
+                      st = os.stat(p)
+                  except OSError:
+                      continue
+                  files.append((max(st.st_atime, st.st_mtime), st.st_size, p))
+          total = sum(f[1] for f in files)
+          print("cache before trim: %.2f GB" % (total / 1024 ** 3))
+          for _, size, p in sorted(files):
+              if total <= limit:
+                  break
+              os.remove(p)
+              total -= size
+          print("cache after trim: %.2f GB" % (total / 1024 ** 3))
+          TRIM
+
+      - name: Save build cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /Users/Shared/bazel-cache
+          key: avragram-ios-bazel-${{ hashFiles('iPhone-version/SWIFTGRAM_COMMIT') }}-${{ github.run_id }}
 
       - name: Publish
         env:

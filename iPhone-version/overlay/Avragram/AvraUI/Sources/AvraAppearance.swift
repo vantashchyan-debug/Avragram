@@ -70,11 +70,11 @@ struct AvraAppearanceScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if restartNeeded {
-                    Text("Шрифт сменится после перезапуска Avragram: смахни приложение из списка открытых и открой снова.")
+                    Text(L("Шрифт сменится после перезапуска Avragram: смахни приложение из списка открытых и открой снова.", "The font changes after Avragram restarts: swipe the app away in the app switcher and open it again."))
                         .font(.footnote).padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(theme.accentColor.opacity(0.15)))
                 }
-                Text("ГОТОВЫЕ ТЕМЫ").font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
+                Text(L("ГОТОВЫЕ ТЕМЫ", "THEMES")).font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(AvraStyle.all) { s in
                         Button(action: {
@@ -87,23 +87,23 @@ struct AvraAppearanceScreen: View {
                         }) { card(s) }.buttonStyle(.plain)
                     }
                 }
-                Text("ШРИФТ").font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
+                Text(L("ШРИФТ", "FONT")).font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
                 VStack(spacing: 0) {
-                    fontRow(nil, "Системный (San Francisco)")
+                    fontRow(nil, L("Системный (San Francisco)", "System (San Francisco)"))
                     ForEach(AvraFonts.families, id: \.self) { f in fontRow(f, f) }
                 }
                 .background(theme.secondaryBackgroundColor).cornerRadius(14)
-                Text("СКРУГЛЕНИЕ ПУЗЫРЕЙ: \(Int(radius))").font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
+                Text(L("СКРУГЛЕНИЕ ПУЗЫРЕЙ: \(Int(radius))", "BUBBLE CORNERS: \(Int(radius))")).font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
                 Slider(value: $radius, in: 0...17, step: 1, onEditingChanged: { editing in
                     if !editing { AvraAppearance.setBubbleRadius(Int32(radius), context: context) }
                 })
-                Text("Тема меняет цвета, обои чата, скругление пузырей и шрифт. Цвета применяются сразу через настройки тем Telegram.")
+                Text(L("Тема меняет цвета, обои чата, скругление пузырей и шрифт. Цвета применяются сразу через настройки тем Telegram.", "A theme changes colors, chat wallpaper, bubble corners and font. Colors apply at once through Telegram theme settings."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
             .padding(16)
         }
         .background(theme.backgroundColor.ignoresSafeArea())
-        .sgNavigationTitle("Оформление")
+        .sgNavigationTitle(L("Оформление", "Appearance"))
     }
 
     private func card(_ s: AvraStyle) -> some View {

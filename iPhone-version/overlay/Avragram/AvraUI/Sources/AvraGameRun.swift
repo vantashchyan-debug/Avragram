@@ -93,7 +93,7 @@ struct AvraRunScreen: View {
                 })
             }
             .aspectRatio(1.4, contentMode: .fit)
-            Text("Верх — прыжок, низ — присесть").font(.footnote).foregroundColor(theme.secondaryTextColor)
+            Text(L("Верх — прыжок, низ — присесть", "Top half: jump, bottom half: duck")).font(.footnote).foregroundColor(theme.secondaryTextColor)
         }
         .onChange(of: visible) { v in if !v && m.phase == .playing { m.phase = .paused } }
     }

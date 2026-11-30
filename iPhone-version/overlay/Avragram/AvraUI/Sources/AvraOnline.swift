@@ -25,6 +25,10 @@ public final class AvraOnline {
     /// Called by the app when an account becomes active.
     public static func attach(context: AccountContext) {
         Self.context = context
+        AvraL10n.languageCode = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
+        let _ = context.sharedContext.presentationData.start(next: { data in
+            AvraL10n.languageCode = data.strings.baseLanguageCode
+        })
         AvraMute.load(account: context.account.peerId)
         loadSelfName(context: context)
         let account = context.account
@@ -116,7 +120,7 @@ public final class AvraOnline {
             return true
         }
         if kind == "sea" {
-            let controller = SGSwiftUIControllerFactory.make(title: "Морской бой", context: context, presentationData: presentationData) {
+            let controller = SGSwiftUIControllerFactory.make(title: L("Морской бой", "Sea battle"), context: context, presentationData: presentationData) {
                 AvraSeaOnlineScreen(gameId: id)
             }
             navigationController?.pushViewController(controller)
@@ -200,7 +204,7 @@ enum AvraMute {
     static func deleteIncoming(peerId: PeerId, messageId: Int32, text: String) {
         var log = UserDefaults.standard.array(forKey: "avra.behind.\(peerId.toInt64())") as? [String] ?? []
         let date = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .short)
-        log.append(date + " · " + (text.isEmpty ? "📎 Вложение" : String(text.prefix(2000))))
+        log.append(date + " · " + (text.isEmpty ? L("📎 Вложение", "📎 Attachment") : String(text.prefix(2000))))
         UserDefaults.standard.set(Array(log.suffix(500)), forKey: "avra.behind.\(peerId.toInt64())")
         AvraOnline.deleteForBoth([messageId])
     }

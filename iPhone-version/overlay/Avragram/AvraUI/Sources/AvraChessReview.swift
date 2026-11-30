@@ -5,7 +5,7 @@ import SGSwiftUI
 /// Game review (port of Android ChessReview): every move is analysed and labelled — brilliant, great,
 /// best, good, okay, book, inaccuracy, mistake, blunder — by the winning chance it lost; accuracy per side.
 enum AvraChessReview {
-    static let names = ["Бриллиантовый", "Отличный", "Лучший", "Хороший", "Базовый", "По книге", "Неточность", "Плохой", "Зевок"]
+    static let names = [L("Бриллиантовый", "Brilliant"), L("Отличный", "Great"), L("Лучший", "Best"), L("Хороший", "Good"), L("Базовый", "Okay"), L("По книге", "Book"), L("Неточность", "Inaccuracy"), L("Плохой", "Mistake"), L("Зевок", "Blunder")]
     static let symbols = ["!!", "!", "★", "✓", "•", "≡", "?!", "?", "??"]
     static let colors: [UInt32] = [0x1BADA6, 0x5C8BB0, 0x81B64C, 0x77A35A, 0x97AF8B, 0xA88865, 0xF0C02F, 0xFF8F3C, 0xE8382B]
     static let openings: [String] = [
@@ -208,11 +208,11 @@ struct AvraChessReviewScreen: View {
                 if let r = model.result {
                     HStack {
                         Text(String(format: "%.1f", r.accWhite)).font(.title2.bold()).frame(maxWidth: .infinity).padding(8).background(Color.white).foregroundColor(.black).cornerRadius(10)
-                        Text("Точность").font(.footnote).foregroundColor(theme.secondaryTextColor)
+                        Text(L("Точность", "Accuracy")).font(.footnote).foregroundColor(theme.secondaryTextColor)
                         Text(String(format: "%.1f", r.accBlack)).font(.title2.bold()).frame(maxWidth: .infinity).padding(8).background(Color(white: 0.15)).foregroundColor(.white).cornerRadius(10)
                     }
                 } else {
-                    ProgressView(value: model.progress) { Text("Анализ партии… \(Int(model.progress * 100))%") }
+                    ProgressView(value: model.progress) { Text(L("Анализ партии… \(Int(model.progress * 100))%", "Analyzing the game… \(Int(model.progress * 100))%")) }
                 }
                 AvraChessBoardView(game: boardModel).allowsHitTesting(false)
                 Text(info()).font(.headline).multilineTextAlignment(.center)
@@ -243,7 +243,7 @@ struct AvraChessReviewScreen: View {
         }
         .background(theme.backgroundColor.ignoresSafeArea())
         .onAppear { go(model.ply) }
-        .sgNavigationTitle("Обзор игры")
+        .sgNavigationTitle(L("Обзор игры", "Game review"))
     }
 
     private func go(_ target: Int) {
@@ -253,14 +253,14 @@ struct AvraChessReviewScreen: View {
     }
 
     private func info() -> String {
-        guard model.ply > 0 else { return "Начальная позиция" }
+        guard model.ply > 0 else { return L("Начальная позиция", "Starting position") }
         let i = model.ply - 1
         var s = "\(i / 2 + 1)\(i % 2 == 0 ? "." : "…") \(model.sans[i])"
         if let r = model.result, i < r.kind.count {
             s += " — " + AvraChessReview.symbols[r.kind[i]] + " " + AvraChessReview.names[r.kind[i]]
             let best = r.best[i]
             if best != 0 && r.kind[i] >= 6 {
-                s += "\nЛучше было " + model.positions[i].copy().san(best)
+                s += L("\nЛучше было ", "\nBetter was ") + model.positions[i].copy().san(best)
             }
         }
         return s

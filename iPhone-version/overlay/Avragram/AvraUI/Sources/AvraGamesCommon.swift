@@ -8,7 +8,7 @@ import SGSwiftUI
 enum AvraDifficulty: Int, CaseIterable, Identifiable {
     case easy = 0, normal, hard
     var id: Int { rawValue }
-    var title: String { ["Легко", "Нормально", "Сложно"][rawValue] }
+    var title: String { [L("Легко", "Easy"), L("Нормально", "Normal"), L("Сложно", "Hard")][rawValue] }
     var stars: String { String(repeating: "★", count: rawValue + 1) + String(repeating: "☆", count: 2 - rawValue) }
 }
 
@@ -18,7 +18,7 @@ enum AvraGameKind: Int, CaseIterable, Identifiable {
     var title: String { ["AvraBlast", "AvraSnake", "AvraDrop", "AvraRun", "AvraBird", "Avra48"][rawValue] }
     var emoji: String { ["🧩", "🐍", "🧱", "🏃", "🐦", "🔢"][rawValue] }
     var info: String {
-        ["Ставь блоки и очищай ряды и столбцы", "Классическая змейка", "Падающие блоки", "Раннер: прыжок и присед", "Пролетай через просветы", "2048 с режимом «Играть дальше»"][rawValue]
+        [L("Ставь блоки и очищай ряды и столбцы", "Place blocks and clear rows and columns"), L("Классическая змейка", "The classic snake"), L("Падающие блоки", "Falling blocks"), L("Раннер: прыжок и присед", "Runner: jump and duck"), L("Пролетай через просветы", "Fly through the gaps"), L("2048 с режимом «Играть дальше»", "2048 with a “keep playing” mode")][rawValue]
     }
 }
 
@@ -77,7 +77,7 @@ struct AvraGameShell<Game: View>: View {
                 HStack {
                     Text("\(kind.emoji) \(kind.title)").font(.headline).foregroundColor(theme.primaryTextColor)
                     Spacer()
-                    Text("Счёт: \(score)").font(.system(.headline, design: .rounded)).foregroundColor(theme.accentColor)
+                    Text(L("Счёт: \(score)", "Score: \(score)")).font(.system(.headline, design: .rounded)).foregroundColor(theme.accentColor)
                     if phase == .playing {
                         Button(action: onPause) { Image(systemName: "pause.fill") }.padding(.leading, 6)
                     }
@@ -104,12 +104,12 @@ struct AvraGameShell<Game: View>: View {
     private var overlay: some View {
         VStack(spacing: 14) {
             Text(kind.emoji).font(.system(size: 54))
-            Text(phase == .paused ? "Пауза" : phase == .over ? (record ? "🏆 Новый рекорд!" : "Игра окончена") : kind.title)
+            Text(phase == .paused ? L("Пауза", "Paused") : phase == .over ? (record ? L("🏆 Новый рекорд!", "🏆 New record!") : L("Игра окончена", "Game over")) : kind.title)
                 .font(.title.bold())
             if phase == .over {
-                Text("Счёт: \(score)").font(.title3)
+                Text(L("Счёт: \(score)", "Score: \(score)")).font(.title3)
             }
-            Text("Рекорд (\(difficulty.title.lowercased())): \(AvraScores.best(kind, difficulty))").font(.subheadline).foregroundColor(theme.secondaryTextColor)
+            Text(L("Рекорд (\(difficulty.title.lowercased())): \(AvraScores.best(kind, difficulty))", "Best (\(difficulty.title.lowercased())): \(AvraScores.best(kind, difficulty))")).font(.subheadline).foregroundColor(theme.secondaryTextColor)
             if choosing {
                 ForEach(AvraDifficulty.allCases) { d in
                     Button(action: {
@@ -122,12 +122,12 @@ struct AvraGameShell<Game: View>: View {
                     .buttonStyle(.borderedProminent)
                 }
             } else if phase == .paused {
-                Button(action: onResume) { Text("Продолжить").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
-                Button(action: { choosing = true }) { Text("Заново").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+                Button(action: onResume) { Text(L("Продолжить", "Resume")).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                Button(action: { choosing = true }) { Text(L("Заново", "Restart")).frame(maxWidth: .infinity) }.buttonStyle(.bordered)
             } else {
-                Button(action: { choosing = true }) { Text(phase == .over ? "Ещё раз" : "Начать").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                Button(action: { choosing = true }) { Text(phase == .over ? L("Ещё раз", "Play again") : L("Начать", "Start")).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
             }
-            Button(action: { navigation?.dismiss() }) { Text("Выход").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+            Button(action: { navigation?.dismiss() }) { Text(L("Выход", "Exit")).frame(maxWidth: .infinity) }.buttonStyle(.bordered)
         }
         .padding(24)
         .frame(maxWidth: 320)

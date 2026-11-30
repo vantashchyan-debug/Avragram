@@ -12,20 +12,20 @@ struct AvraPrivacyScreen: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Сохранять удалённые сообщения", isOn: $keep)
+                Toggle(L("Сохранять удалённые сообщения", "Keep deleted messages"), isOn: $keep)
                     .onChange(of: keep) { AvraKeepDeleted.enabled = $0 }
             }
             Section {
-                Toggle("Значок 🅰 у пользователей Avragram", isOn: $badge)
+                Toggle(L("Значок 🅰 у пользователей Avragram", "🅰 badge for Avragram users"), isOn: $badge)
                     .onChange(of: badge) { AvraBadge.enabled = $0 }
-                Text("Когда открываешь личку, Avragram незаметно спрашивает, есть ли Avragram у собеседника. Если есть, рядом с его именем в шапке чата появится 🅰. Работает вместе с Android-версией.")
+                Text(L("Когда открываешь личку, Avragram незаметно спрашивает, есть ли Avragram у собеседника. Если есть, рядом с его именем в шапке чата появится 🅰. Работает вместе с Android-версией.", "When you open a private chat, Avragram quietly asks whether the other person has Avragram. If they do, 🅰 appears next to their name in the chat header. Works with the Android version too."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
             Section {
-                Text("Когда собеседник удаляет сообщение, у тебя оно остаётся. Работает для сообщений, которые пришли после включения. Сохранено удалений: \(AvraKeepDeleted.count).")
+                Text(L("Когда собеседник удаляет сообщение, у тебя оно остаётся. Работает для сообщений, которые пришли после включения. Сохранено удалений: \(AvraKeepDeleted.count).", "When the other person deletes a message, you keep it. Works for messages that arrived after you turned this on. Deletions kept: \(AvraKeepDeleted.count)."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
         }
-        .sgNavigationTitle("Приватность")
+        .sgNavigationTitle(L("Приватность", "Privacy"))
     }
 }

@@ -76,14 +76,6 @@ jobs:
             sleep 12
             xcrun simctl io "$DEVICE" screenshot "shots/$s.png"
           done
-          # the time-stop scene: a burst of frames
-          xcrun simctl terminate "$DEVICE" "$BUNDLE" || true
-          SIMCTL_CHILD_AVRA_DEMO=timestop xcrun simctl launch "$DEVICE" "$BUNDLE" -avraDemo timestop
-          sleep 4
-          for i in $(seq -w 1 40); do
-            xcrun simctl io "$DEVICE" screenshot "shots/ts-$i.png" || true
-            sleep 0.2
-          done
           xcrun simctl spawn "$DEVICE" log show --last 10m --predicate 'eventMessage CONTAINS "[Avra]" OR eventMessage CONTAINS "SG.Launch"' --style compact > shots/log.txt 2>&1 || true
           ls -la shots
 

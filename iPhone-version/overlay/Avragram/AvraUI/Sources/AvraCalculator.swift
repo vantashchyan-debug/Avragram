@@ -54,7 +54,7 @@ struct AvraCalculatorScreen: View {
         }
         .padding(12)
         .background(theme.backgroundColor.ignoresSafeArea())
-        .sgNavigationTitle("Калькулятор")
+        .sgNavigationTitle(L("Калькулятор", "Calculator"))
     }
 
     private func press(_ k: String) {

@@ -113,7 +113,7 @@ enum AvraSeaKnowledge {
 }
 
 enum AvraSeaAi {
-    static let names = ["Юнга", "Боцман", "Адмирал"]
+    static let names = [L("Юнга", "Cabin boy"), L("Боцман", "Boatswain"), L("Адмирал", "Admiral")]
 
     static func pick(level: Int, _ k: [AvraSeaMark]) -> Int {
         let free = (0..<100).filter { k[$0] == .unknown }
@@ -226,12 +226,12 @@ final class AvraSeaGame: ObservableObject {
         let hit = Set(myShots.filter { $0.1 != "m" }.map { $0.0 })
         let r = bot.resolve(cell, hitBefore: hit)
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { myShots.append((cell, r)) }
-        show(r == "m" ? "💧 Мимо" : r == "k" ? "🔥 Убил!" : "💥 Попал!")
+        show(r == "m" ? L("💧 Мимо", "💧 Miss") : r == "k" ? L("🔥 Убил!", "🔥 Sunk!") : L("💥 Попал!", "💥 Hit!"))
         AvraChessStyle.playSea(r == "m" ? "splash" : r == "k" ? "sunk" : "hit")
         AvraHaptics.tap(r != "m")
         if myShots.filter({ $0.1 == "k" }).count >= AvraSeaBoard.fleet.count {
             winner = 1
-            show("🏆 Победа!")
+            show(L("🏆 Победа!", "🏆 Victory!"))
             AvraChessStyle.playSea("win")
         } else if r == "m" {
             botTurn = true
@@ -246,11 +246,11 @@ final class AvraSeaGame: ObservableObject {
         let hit = Set(botShots.filter { $0.1 != "m" }.map { $0.0 })
         let r = mine.resolve(cell, hitBefore: hit)
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { botShots.append((cell, r)) }
-        show(r == "m" ? "😮‍💨 Соперник промахнулся" : r == "k" ? "💀 Твой корабль потоплен" : "💢 По тебе попали!")
+        show(r == "m" ? L("😮‍💨 Соперник промахнулся", "😮‍💨 The opponent missed") : r == "k" ? L("💀 Твой корабль потоплен", "💀 Your ship is sunk") : L("💢 По тебе попали!", "💢 You were hit!"))
         AvraChessStyle.playSea(r == "m" ? "splash" : r == "k" ? "sunk" : "hit")
         if botShots.filter({ $0.1 == "k" }).count >= AvraSeaBoard.fleet.count {
             winner = -1
-            show("💀 Поражение")
+            show(L("💀 Поражение", "💀 Loss"))
             AvraChessStyle.playSea("lose")
         } else if r == "m" {
             botTurn = false
@@ -422,23 +422,23 @@ struct AvraSeaScreenBody: View {
         ScrollView {
             VStack(spacing: 12) {
                 if game.placing {
-                    Text("Расставь флот").font(.title2.bold()).foregroundColor(.white)
-                    Text("Перетаскивай корабль, нажми на него, чтобы повернуть").font(.footnote).foregroundColor(.white.opacity(0.7))
+                    Text(L("Расставь флот", "Place your fleet")).font(.title2.bold()).foregroundColor(.white)
+                    Text(L("Перетаскивай корабль, нажми на него, чтобы повернуть", "Drag a ship; tap it to rotate")).font(.footnote).foregroundColor(.white.opacity(0.7))
                     AvraSeaGrid(marks: game.ownMarks, ships: game.mine.ships, showShips: true, active: false,
                                 onShipTap: { game.rotate($0) }, onShipDrop: { game.move($0, toX: $1, y: $2) })
                     HStack {
-                        Button(action: { game.shuffle() }) { Label("Случайно", systemImage: "dice").frame(maxWidth: .infinity) }
+                        Button(action: { game.shuffle() }) { Label(L("Случайно", "Random"), systemImage: "dice").frame(maxWidth: .infinity) }
                             .buttonStyle(.bordered).tint(.white)
-                        Button(action: { game.start() }) { Label("В бой!", systemImage: "flag.checkered").frame(maxWidth: .infinity) }
+                        Button(action: { game.start() }) { Label(L("В бой!", "Battle!"), systemImage: "flag.checkered").frame(maxWidth: .infinity) }
                             .buttonStyle(.borderedProminent)
                     }
-                    Picker("Бот", selection: $game.level) {
+                    Picker(L("Бот", "Bot"), selection: $game.level) {
                         ForEach(0..<3, id: \.self) { Text(AvraSeaAi.names[$0]).tag($0) }
                     }.pickerStyle(.segmented)
                 } else {
-                    Text(game.winner > 0 ? "🏆 Победа!" : game.winner < 0 ? "💀 Поражение" : game.botTurn ? "Ход соперника" : "🎯 Твой выстрел!")
+                    Text(game.winner > 0 ? L("🏆 Победа!", "🏆 Victory!") : game.winner < 0 ? L("💀 Поражение", "💀 Loss") : game.botTurn ? L("Ход соперника", "Opponent's move") : L("🎯 Твой выстрел!", "🎯 Your shot!"))
                         .font(.title2.bold()).foregroundColor(game.winner > 0 ? .yellow : .white)
-                    Text("Воды: 🤖 \(AvraSeaAi.names[game.level])").font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L("Воды: 🤖 \(AvraSeaAi.names[game.level])", "Waters: 🤖 \(AvraSeaAi.names[game.level])")).font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
                     ZStack {
                         AvraSeaGrid(marks: game.enemyMarks, ships: game.bot.ships, showShips: game.winner != 0, active: !game.botTurn && game.winner == 0,
                                     onCell: { game.fire($0) })
@@ -448,16 +448,16 @@ struct AvraSeaScreenBody: View {
                                 .transition(.scale(scale: 0.4).combined(with: .opacity))
                         }
                     }
-                    Text("Твой флот").font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L("Твой флот", "Your fleet")).font(.caption.bold()).foregroundColor(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
                     AvraSeaGrid(marks: game.ownMarks, ships: game.mine.ships, showShips: true, active: false)
                         .padding(.horizontal, 40)
-                    Button(action: { game.restart() }) { Label(game.winner != 0 ? "Реванш" : "Заново", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }
+                    Button(action: { game.restart() }) { Label(game.winner != 0 ? L("Реванш", "Rematch") : L("Заново", "Restart"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent)
                 }
             }
             .padding(16)
         }
         .background(Color(red: 0.02, green: 0.09, blue: 0.15).ignoresSafeArea())
-        .sgNavigationTitle("Морской бой")
+        .sgNavigationTitle(L("Морской бой", "Sea battle"))
     }
 }

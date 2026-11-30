@@ -55,43 +55,43 @@ struct AvraSpamScreen: View {
 
     var body: some View {
         Form {
-            Section(header: Text("Кому")) {
+            Section(header: Text(L("Кому", "To"))) {
                 Button(action: pickChat) {
                     HStack {
-                        Text(runner.peer.map { $0.debugDisplayTitle } ?? "Выбрать чат")
+                        Text(runner.peer.map { $0.debugDisplayTitle } ?? L("Выбрать чат", "Choose chat"))
                         Spacer()
                         Image(systemName: "chevron.right")
                     }
                 }
             }
-            Section(header: Text("Сообщение")) {
+            Section(header: Text(L("Сообщение", "Message"))) {
                 TextEditor(text: $runner.text).frame(minHeight: 90)
             }
-            Section(header: Text("Сколько раз: \(Int(runner.count))")) {
+            Section(header: Text(L("Сколько раз: \(Int(runner.count))", "Times: \(Int(runner.count))"))) {
                 Slider(value: $runner.count, in: 1...100, step: 1)
             }
-            Section(header: Text(String(format: "Пауза: %.1f с", runner.interval))) {
+            Section(header: Text(String(format: L("Пауза: %.1f с", "Interval: %.1f s"), runner.interval))) {
                 Slider(value: $runner.interval, in: 0.3...10, step: 0.1)
             }
             Section {
                 if runner.running {
-                    Button(role: .destructive, action: { runner.stop() }) { Text("Стоп · отправлено \(runner.sent) из \(Int(runner.count))") }
+                    Button(role: .destructive, action: { runner.stop() }) { Text(L("Стоп · отправлено \(runner.sent) из \(Int(runner.count))", "Stop · sent \(runner.sent) of \(Int(runner.count))")) }
                 } else {
-                    Button(action: { runner.start(context: context) }) { Text("Отправить") }
+                    Button(action: { runner.start(context: context) }) { Text(L("Отправить", "Send")) }
                         .disabled(runner.peer == nil || runner.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             Section {
-                Text("Не больше 100 сообщений за раз. Слишком частая отправка может временно ограничить аккаунт в Telegram.")
+                Text(L("Не больше 100 сообщений за раз. Слишком частая отправка может временно ограничить аккаунт в Telegram.", "Up to 100 messages at a time. Sending too often may get the account temporarily limited by Telegram."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
         }
         .onDisappear { runner.stop() }
-        .sgNavigationTitle("Спам")
+        .sgNavigationTitle(L("Спам", "Spam"))
     }
 
     private func pickChat() {
-        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyWriteable, .excludeDisabled], hasContactSelector: false, title: "Кому отправить"))
+        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyWriteable, .excludeDisabled], hasContactSelector: false, title: L("Кому отправить", "Send to")))
         controller.peerSelected = { [weak controller] peer, _ in
             runner.peer = peer
             controller?.dismiss()

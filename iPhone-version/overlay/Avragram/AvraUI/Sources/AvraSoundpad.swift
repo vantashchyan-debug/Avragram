@@ -10,9 +10,9 @@ import SGSwiftUI
 final class AvraSoundpadModel: NSObject, ObservableObject, AVAudioPlayerDelegate {
     struct Sound: Identifiable, Equatable { let id: String; let emoji: String; let title: String; let url: URL; let custom: Bool }
     static let builtin: [(String, String, String)] = [
-        ("airhorn", "📯", "Горн"), ("rimshot", "🥁", "Ба-дум-тсс"), ("fail", "🎺", "Провал"), ("fanfare", "🏆", "Победа"),
-        ("beep", "🤐", "Цензура"), ("siren", "🚨", "Сирена"), ("drumroll", "🪘", "Барабанная дробь"), ("crickets", "🦗", "Сверчки"),
-        ("laser", "🔫", "Лазер"), ("ding", "🔔", "Дзынь"), ("boing", "🪀", "Пружинка"), ("applause", "👏", "Аплодисменты")
+        ("airhorn", "📯", L("Горн", "Air horn")), ("rimshot", "🥁", L("Ба-дум-тсс", "Ba-dum-tss")), ("fail", "🎺", L("Провал", "Fail")), ("fanfare", "🏆", L("Победа", "Victory")),
+        ("beep", "🤐", L("Цензура", "Censor beep")), ("siren", "🚨", L("Сирена", "Siren")), ("drumroll", "🪘", L("Барабанная дробь", "Drum roll")), ("crickets", "🦗", L("Сверчки", "Crickets")),
+        ("laser", "🔫", L("Лазер", "Laser")), ("ding", "🔔", L("Дзынь", "Ding")), ("boing", "🪀", L("Пружинка", "Boing")), ("applause", "👏", L("Аплодисменты", "Applause"))
     ]
     @Published var sounds: [Sound] = []
     @Published var volume: Double = UserDefaults.standard.object(forKey: "avra.soundpad.volume") as? Double ?? 1.0 {
@@ -118,13 +118,13 @@ struct AvraSoundpadScreen: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            if s.custom { Button(role: .destructive, action: { model.remove(s) }) { Label("Удалить", systemImage: "trash") } }
+                            if s.custom { Button(role: .destructive, action: { model.remove(s) }) { Label(L("Удалить", "Delete"), systemImage: "trash") } }
                         }
                     }
                     Button(action: { importing = true }) {
                         VStack(spacing: 6) {
                             Image(systemName: "plus").font(.system(size: 28, weight: .bold))
-                            Text("Свой звук").font(.footnote.bold())
+                            Text(L("Свой звук", "Own sound")).font(.footnote.bold())
                         }
                         .frame(maxWidth: .infinity, minHeight: 86)
                         .background(RoundedRectangle(cornerRadius: 16).stroke(theme.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6])))
@@ -135,10 +135,10 @@ struct AvraSoundpadScreen: View {
                     Slider(value: $model.volume, in: 0.1...1)
                     Image(systemName: "speaker.wave.3")
                 }
-                Button(role: .destructive, action: { model.stop() }) { Label("Стоп", systemImage: "stop.fill").frame(maxWidth: .infinity) }
+                Button(role: .destructive, action: { model.stop() }) { Label(L("Стоп", "Stop"), systemImage: "stop.fill").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
                 if let message = message { Text(message).font(.footnote) }
-                Text("Во время звонка звук играет через динамик вместе со звонком, и собеседник его слышит. Свои звуки: любой аудиофайл до 30 секунд, удержание удаляет.")
+                Text(L("Во время звонка звук играет через динамик вместе со звонком, и собеседник его слышит. Свои звуки: любой аудиофайл до 30 секунд, удержание удаляет.", "During a call the sound plays through the speaker along with the call, so the other person hears it. Own sounds: any audio file up to 30 seconds; long-press to delete."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
             .padding(16)
@@ -146,9 +146,9 @@ struct AvraSoundpadScreen: View {
         .background(theme.backgroundColor.ignoresSafeArea())
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType.audio]) { result in
             if case let .success(url) = result {
-                message = model.add(url) ? "Звук добавлен" : "Не подошёл: нужен аудиофайл до 30 секунд и до 10 МБ"
+                message = model.add(url) ? L("Звук добавлен", "Sound added") : L("Не подошёл: нужен аудиофайл до 30 секунд и до 10 МБ", "Not accepted: it needs to be an audio file up to 30 seconds and 10 MB")
             }
         }
-        .sgNavigationTitle("Саундпад")
+        .sgNavigationTitle(L("Саундпад", "Soundpad"))
     }
 }

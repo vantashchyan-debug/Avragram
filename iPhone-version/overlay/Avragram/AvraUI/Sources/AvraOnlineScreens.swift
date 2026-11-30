@@ -15,65 +15,65 @@ struct AvraChessOnlineScreen: View {
 
     var body: some View {
         Form {
-            Section(header: Text("Вызвать друга")) {
-                Picker("Контроль времени", selection: $tc) {
+            Section(header: Text(L("Вызвать друга", "Challenge a friend"))) {
+                Picker(L("Контроль времени", "Time control"), selection: $tc) {
                     ForEach(0..<AvraChessNet.tcs.count, id: \.self) { Text(AvraChessNet.tcTitle($0)).tag($0) }
                 }
-                Picker("Цвет", selection: $color) {
-                    Text("Случайно").tag(0)
-                    Text("Белые").tag(1)
-                    Text("Чёрные").tag(-1)
+                Picker(L("Цвет", "Color"), selection: $color) {
+                    Text(L("Случайно", "Random")).tag(0)
+                    Text(L("Белые", "White")).tag(1)
+                    Text(L("Чёрные", "Black")).tag(-1)
                 }
                 .pickerStyle(.segmented)
-                Button("Выбрать друга и бросить вызов") { pickFriend() }
+                Button(L("Выбрать друга и бросить вызов", "Pick a friend and challenge")) { pickFriend() }
             }
-            Section(header: Text("Рейтинг Эло")) {
+            Section(header: Text(L("Рейтинг Эло", "Elo rating"))) {
                 ForEach(0..<4, id: \.self) { c in
                     HStack {
                         Text(AvraChessNet.categoryEmoji[c] + " " + AvraChessNet.categories[c])
                         Spacer()
                         Text("\(AvraChessNet.rating(c))").bold()
-                        Text("· \(AvraChessNet.gamesPlayed(c)) парт.").foregroundColor(theme.secondaryTextColor)
+                        Text(L("· \(AvraChessNet.gamesPlayed(c)) парт.", "· \(AvraChessNet.gamesPlayed(c)) games")).foregroundColor(theme.secondaryTextColor)
                     }
                 }
             }
-            Section(header: Text("Партии")) {
+            Section(header: Text(L("Партии", "Games"))) {
                 if games.isEmpty {
-                    Text("Пока нет онлайн-партий").foregroundColor(theme.secondaryTextColor)
+                    Text(L("Пока нет онлайн-партий", "No online games yet")).foregroundColor(theme.secondaryTextColor)
                 }
                 ForEach(games) { g in
                     Button(action: {
                         navigation?.push(title: "AvraChess") { AvraChessOnlineGameScreen(gameId: g.id, cardKind: "") }
                     }) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(g.oppName.isEmpty ? "Соперник" : g.oppName).foregroundColor(theme.primaryTextColor)
+                            Text(g.oppName.isEmpty ? L("Соперник", "Opponent") : g.oppName).foregroundColor(theme.primaryTextColor)
                             Text(stateText(g) + " · " + AvraChessNet.tcTitle(g.tc)).font(.footnote).foregroundColor(theme.secondaryTextColor)
                         }
                     }
                 }
             }
             Section {
-                Text("Партия идёт через вашу личку скрытыми сообщениями: они не видны и удаляются после прочтения, в том числе у Android-версии Avragram. В чате остаются только карточки вызова и итога.")
+                Text(L("Партия идёт через вашу личку скрытыми сообщениями: они не видны и удаляются после прочтения, в том числе у Android-версии Avragram. В чате остаются только карточки вызова и итога.", "The game runs through your private chat as hidden messages: they are invisible and deleted once read, Avragram for Android included. Only the challenge and result cards stay in the chat."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AvraOnline.changed)) { _ in games = AvraChessNet.list() }
-        .sgNavigationTitle("AvraChess онлайн")
+        .sgNavigationTitle(L("AvraChess онлайн", "AvraChess online"))
     }
 
     private func stateText(_ g: AvraChessOnlineGame) -> String {
         switch g.state {
-        case AvraChessNet.inviteIn: return "📨 Тебе бросили вызов"
-        case AvraChessNet.inviteOut: return "⏳ Ждём ответа"
-        case AvraChessNet.declined: return "Отклонён"
-        case AvraChessNet.finished: return g.result == 0 ? "🤝 Ничья" : g.result == g.myColor ? "🏆 Победа" : "💀 Поражение"
-        default: return g.myTurn ? "🎯 Твой ход" : "Ход соперника"
+        case AvraChessNet.inviteIn: return L("📨 Тебе бросили вызов", "📨 You have been challenged")
+        case AvraChessNet.inviteOut: return L("⏳ Ждём ответа", "⏳ Waiting for an answer")
+        case AvraChessNet.declined: return L("Отклонён", "Declined")
+        case AvraChessNet.finished: return g.result == 0 ? L("🤝 Ничья", "🤝 Draw") : g.result == g.myColor ? L("🏆 Победа", "🏆 Win") : L("💀 Поражение", "💀 Loss")
+        default: return g.myTurn ? L("🎯 Твой ход", "🎯 Your move") : L("Ход соперника", "Opponent's move")
         }
     }
 
     private func pickFriend() {
         guard let context = AvraOnline.context else { return }
-        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats, .onlyWriteable, .excludeDisabled], hasChatListSelector: true, hasContactSelector: true, hasGlobalSearch: false, title: "Кого вызвать"))
+        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats, .onlyWriteable, .excludeDisabled], hasChatListSelector: true, hasContactSelector: true, hasGlobalSearch: false, title: L("Кого вызвать", "Who to challenge")))
         let tcValue = tc, colorValue = color
         controller.peerSelected = { [weak controller] peer, _ in
             controller?.dismiss()
@@ -105,16 +105,16 @@ struct AvraChessOnlineGameScreen: View {
         ScrollView {
             VStack(spacing: 12) {
                 if let g = AvraChessNet.games[gameId] {
-                    clock(g, color: -g.myColor, name: g.oppName.isEmpty ? "Соперник" : g.oppName, rating: g.oppRating)
+                    clock(g, color: -g.myColor, name: g.oppName.isEmpty ? L("Соперник", "Opponent") : g.oppName, rating: g.oppRating)
                     AvraChessBoardView(game: game)
-                    clock(g, color: g.myColor, name: "Ты", rating: AvraChessNet.rating(AvraChessNet.tcs[g.tc].2))
+                    clock(g, color: g.myColor, name: L("Ты", "You"), rating: AvraChessNet.rating(AvraChessNet.tcs[g.tc].2))
                     Text(game.statusText).font(.headline)
                     actions(g)
                     Text(game.moveList()).font(.system(size: 14, design: .monospaced)).foregroundColor(theme.secondaryTextColor)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(10)
                         .background(theme.secondaryBackgroundColor).cornerRadius(12)
                 } else {
-                    Text("Партия ещё не пришла. Если тебе бросили вызов только что, подожди пару секунд.")
+                    Text(L("Партия ещё не пришла. Если тебе бросили вызов только что, подожди пару секунд.", "The game has not arrived yet. If you were challenged just now, wait a couple of seconds."))
                         .multilineTextAlignment(.center).padding(30)
                 }
             }
@@ -151,7 +151,7 @@ struct AvraChessOnlineGameScreen: View {
     private func format(_ ms: Int64, daily: Bool) -> String {
         if daily {
             let h = ms / 3_600_000
-            return h >= 24 ? "\(h / 24) д \(h % 24) ч" : "\(h) ч \(ms / 60_000 % 60) мин"
+            return h >= 24 ? L("\(h / 24) д \(h % 24) ч", "\(h / 24) d \(h % 24) h") : L("\(h) ч \(ms / 60_000 % 60) мин", "\(h) h \(ms / 60_000 % 60) min")
         }
         if ms < 10_000 { return String(format: "%d.%d", ms / 1000, ms / 100 % 10) }
         let s = ms / 1000
@@ -163,29 +163,29 @@ struct AvraChessOnlineGameScreen: View {
         HStack(spacing: 10) {
             switch g.state {
             case AvraChessNet.inviteIn:
-                Button("✅ Принять") { AvraChessNet.accept(gameId) }.buttonStyle(.borderedProminent)
-                Button("❌ Отклонить") { AvraChessNet.decline(gameId) }.buttonStyle(.bordered)
+                Button(L("✅ Принять", "✅ Accept")) { AvraChessNet.accept(gameId) }.buttonStyle(.borderedProminent)
+                Button(L("❌ Отклонить", "❌ Decline")) { AvraChessNet.decline(gameId) }.buttonStyle(.bordered)
             case AvraChessNet.inviteOut:
-                Button("✖ Отменить вызов") { AvraChessNet.decline(gameId) }.buttonStyle(.bordered)
+                Button(L("✖ Отменить вызов", "✖ Cancel challenge")) { AvraChessNet.decline(gameId) }.buttonStyle(.bordered)
             case AvraChessNet.active:
                 if g.drawOfferIn {
-                    Button("Принять ничью") { AvraChessNet.offerDraw(gameId) }.buttonStyle(.borderedProminent)
-                    Button("Отклонить") { AvraChessNet.declineDraw(gameId) }.buttonStyle(.bordered)
+                    Button(L("Принять ничью", "Accept draw")) { AvraChessNet.offerDraw(gameId) }.buttonStyle(.borderedProminent)
+                    Button(L("Отклонить", "Decline")) { AvraChessNet.declineDraw(gameId) }.buttonStyle(.bordered)
                 } else {
-                    Button(g.drawOfferOut ? "Ничья предложена" : "🤝 Ничья") { if !g.drawOfferOut { AvraChessNet.offerDraw(gameId) } }.buttonStyle(.bordered)
+                    Button(g.drawOfferOut ? L("Ничья предложена", "Draw offered") : L("🤝 Ничья", "🤝 Draw")) { if !g.drawOfferOut { AvraChessNet.offerDraw(gameId) } }.buttonStyle(.bordered)
                 }
                 if !g.myTurn && g.remaining(g.sideToMove) <= 0 {
-                    Button("Время вышло — победа") { AvraChessNet.claimTimeout(gameId) }.buttonStyle(.borderedProminent)
+                    Button(L("Время вышло — победа", "Time is up: you win")) { AvraChessNet.claimTimeout(gameId) }.buttonStyle(.borderedProminent)
                 }
-                Button("🏳 Сдаться") { AvraChessNet.resign(gameId) }.buttonStyle(.bordered).tint(.red)
+                Button(L("🏳 Сдаться", "🏳 Resign")) { AvraChessNet.resign(gameId) }.buttonStyle(.bordered).tint(.red)
             default:
-                Button("🔁 Реванш") {
+                Button(L("🔁 Реванш", "🔁 Rematch")) {
                     AvraChessNet.invite(peer: g.peer, name: g.oppName, tc: g.tc, color: -g.myColor)
                 }.buttonStyle(.borderedProminent)
                 if !g.moves.isEmpty {
-                    Button("🔍 Обзор игры") {
+                    Button(L("🔍 Обзор игры", "🔍 Game review")) {
                         let moves = g.moves
-                        navigation?.push(title: "Обзор игры") { AvraChessReviewScreen(moves: moves) }
+                        navigation?.push(title: L("Обзор игры", "Game review")) { AvraChessReviewScreen(moves: moves) }
                     }.buttonStyle(.bordered)
                 }
             }

@@ -31,7 +31,7 @@ final class AvraChessGame: ObservableObject {
 
     private(set) var board = AvraChessBoard()
     private let ai = AvraChessAi()
-    private let queue = DispatchQueue(label: "avra.chess.ai", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "avra.chess.ai", qos: .utility)
     /// Online game id (moves go to AvraChessNet instead of the bot).
     let onlineId: String?
     private var observer: NSObjectProtocol?
@@ -186,31 +186,6 @@ final class AvraChessGame: ObservableObject {
         else { AvraChessStyle.play(.move) }
         if board.status() != .ongoing { AvraChessStyle.play(.end) }
         refresh()
-        if board.inCheck && AvraChessStyle.epic { timeStop() }
-    }
-
-    /// Check or mate: the attacking king stops time.
-    private func timeStop() {
-        let mate = board.status() == .mate
-        let attacker = -board.side
-        let ks = board.kingSquare(attacker), ts = board.kingSquare(board.side)
-        guard ks >= 0, ts >= 0, boardFrame.width > 0 else { return }
-        let key = board.key
-        fxRunning = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            guard let self else { return }
-            guard self.board.key == key else { self.fxEnded(); return }
-            let cell = self.boardFrame.width / 8
-            let flipped = self.humanColor == -1
-            func pt(_ s: Int) -> CGPoint {
-                let f = s & 7, r = s >> 3
-                let col = flipped ? 7 - f : f, row = flipped ? r : 7 - r
-                return CGPoint(x: self.boardFrame.minX + (CGFloat(col) + 0.5) * cell, y: self.boardFrame.minY + (CGFloat(row) + 0.5) * cell)
-            }
-            AvraTimeStop.play(king: pt(ks), target: pt(ts), cell: cell, kingPiece: 6 * attacker, mate: mate,
-                              hide: { [weak self] h in self?.hiddenSquare = h ? ks : -1 },
-                              onEnd: { [weak self] in self?.fxEnded() })
-        }
     }
 
     private func fxEnded() {
@@ -279,27 +254,27 @@ final class AvraChessGame: ObservableObject {
     private func refresh() {
         if let g = online {
             switch g.state {
-            case AvraChessNet.inviteOut: statusText = "⏳ Ждём, пока соперник примет вызов"
-            case AvraChessNet.inviteIn: statusText = "📨 Тебе бросили вызов"
-            case AvraChessNet.declined: statusText = "Вызов отклонён"
+            case AvraChessNet.inviteOut: statusText = L("⏳ Ждём, пока соперник примет вызов", "⏳ Waiting for the opponent to accept")
+            case AvraChessNet.inviteIn: statusText = L("📨 Тебе бросили вызов", "📨 You have been challenged")
+            case AvraChessNet.declined: statusText = L("Вызов отклонён", "Challenge declined")
             case AvraChessNet.finished: statusText = (g.result == 0 ? "🤝 " : g.result == g.myColor ? "🏆 " : "💀 ") + AvraChessNet.resultText(g)
             default:
-                if g.drawOfferIn { statusText = "🤝 Соперник предлагает ничью" }
-                else { statusText = (g.myTurn ? "Твой ход" : "Ход соперника") + (board.inCheck ? " · Шах!" : "") }
+                if g.drawOfferIn { statusText = L("🤝 Соперник предлагает ничью", "🤝 Your opponent offers a draw") }
+                else { statusText = (g.myTurn ? L("Твой ход", "Your move") : L("Ход соперника", "Opponent's move")) + (board.inCheck ? L(" · Шах!", " · Check!") : "") }
             }
             return
         }
         let st = board.status()
         switch st {
-        case .mate: statusText = twoPlayers ? (board.side == 1 ? "🏁 Мат! Победили чёрные" : "🏁 Мат! Победили белые") : (board.side == humanColor ? "💀 Мат. Ты проиграл" : "🏆 Мат! Ты победил")
-        case .stalemate: statusText = "🤝 Пат — ничья"
-        case .repetition: statusText = "🤝 Троекратное повторение — ничья"
-        case .fifty: statusText = "🤝 Правило 50 ходов — ничья"
-        case .material: statusText = "🤝 Недостаточно материала — ничья"
+        case .mate: statusText = twoPlayers ? (board.side == 1 ? L("🏁 Мат! Победили чёрные", "🏁 Checkmate! Black wins") : L("🏁 Мат! Победили белые", "🏁 Checkmate! White wins")) : (board.side == humanColor ? L("💀 Мат. Ты проиграл", "💀 Checkmate. You lost") : L("🏆 Мат! Ты победил", "🏆 Checkmate! You won"))
+        case .stalemate: statusText = L("🤝 Пат — ничья", "🤝 Stalemate: draw")
+        case .repetition: statusText = L("🤝 Троекратное повторение — ничья", "🤝 Threefold repetition: draw")
+        case .fifty: statusText = L("🤝 Правило 50 ходов — ничья", "🤝 Fifty-move rule: draw")
+        case .material: statusText = L("🤝 Недостаточно материала — ничья", "🤝 Insufficient material: draw")
         case .ongoing:
-            if thinking { statusText = "🤖 AvraBot думает…" }
-            else if twoPlayers { statusText = (board.side == 1 ? "Ход белых" : "Ход чёрных") + (board.inCheck ? " · Шах!" : "") }
-            else { statusText = (board.side == humanColor ? "Твой ход" : "Ход бота") + (board.inCheck ? " · Шах!" : "") }
+            if thinking { statusText = L("🤖 AvraBot думает…", "🤖 AvraBot is thinking…") }
+            else if twoPlayers { statusText = (board.side == 1 ? L("Ход белых", "White to move") : L("Ход чёрных", "Black to move")) + (board.inCheck ? L(" · Шах!", " · Check!") : "") }
+            else { statusText = (board.side == humanColor ? L("Твой ход", "Your move") : L("Ход бота", "Bot's move")) + (board.inCheck ? L(" · Шах!", " · Check!") : "") }
         }
     }
 
@@ -312,7 +287,7 @@ final class AvraChessGame: ObservableObject {
             out += b.san(m) + "  "
             b.make(m)
         }
-        return out.isEmpty ? "Ходов пока нет" : out
+        return out.isEmpty ? L("Ходов пока нет", "No moves yet") : out
     }
 }
 
@@ -328,21 +303,26 @@ struct AvraChessBoardView: View {
     @State var dragId: Int? = nil
     @State var dragOffset: CGSize = .zero
 
-    private var light: Color { AvraChessStyle.color(AvraChessStyle.boards[AvraChessStyle.board].0) }
-    private var dark: Color { AvraChessStyle.color(AvraChessStyle.boards[AvraChessStyle.board].1) }
 
     var body: some View {
         GeometryReader { geo in
             let size = min(geo.size.width, geo.size.height)
             let cell = size / 8
             let flipped = game.humanColor == -1
+            // read once per frame, not once per square (a drag redraws the board every frame)
+            let colors = AvraChessStyle.boards[AvraChessStyle.board]
+            let light = AvraChessStyle.color(colors.0), dark = AvraChessStyle.color(colors.1)
+            let checkSquare = game.board.inCheck ? game.board.kingSquare(game.board.side) : -1
+            let lastFrom = game.lastMove != 0 ? AvraChessBoard.from(game.lastMove) : -1
+            let lastTo = game.lastMove != 0 ? AvraChessBoard.to(game.lastMove) : -1
+            let selected = game.selected ?? -1
             ZStack(alignment: .topLeading) {
                 // squares
                 ForEach(0..<64, id: \.self) { s in
                     let isLight = ((s & 7) + (s >> 3)) % 2 == 1
                     Rectangle()
                         .fill(isLight ? light : dark)
-                        .overlay(highlight(s))
+                        .overlay(highlight(s, selected: selected, lastFrom: lastFrom, lastTo: lastTo, checkSquare: checkSquare))
                         .frame(width: cell, height: cell)
                         .position(center(s, cell, flipped))
                         .onTapGesture { game.tap(s) }
@@ -360,7 +340,7 @@ struct AvraChessBoardView: View {
                 ForEach(game.pieces()) { item in
                     AvraPieceView(piece: item.piece, size: cell)
                         .scaleEffect(dragId == item.id ? 1.3 : 1)
-                        .shadow(color: .black.opacity(dragId == item.id ? 0.35 : 0), radius: 8, y: 6)
+                        .modifier(AvraDragShadow(active: dragId == item.id))
                         .position(center(item.square, cell, flipped))
                         .offset(dragId == item.id ? dragOffset : .zero)
                         .zIndex(dragId == item.id ? 10 : 1)
@@ -403,13 +383,12 @@ struct AvraChessBoardView: View {
     }
 
     @ViewBuilder
-    private func highlight(_ s: Int) -> some View {
-        let last = game.lastMove
-        if game.selected == s {
+    private func highlight(_ s: Int, selected: Int, lastFrom: Int, lastTo: Int, checkSquare: Int) -> some View {
+        if selected == s {
             Color.yellow.opacity(0.55)
-        } else if last != 0 && (AvraChessBoard.from(last) == s || AvraChessBoard.to(last) == s) {
+        } else if lastFrom == s || lastTo == s {
             Color.yellow.opacity(0.32)
-        } else if game.board.inCheck && game.board.kingSquare(game.board.side) == s {
+        } else if checkSquare == s {
             RadialGradient(colors: [Color.red.opacity(0.9), Color.red.opacity(0)], center: .center, startRadius: 2, endRadius: 30)
         } else {
             Color.clear
@@ -427,6 +406,14 @@ struct AvraChessBoardView: View {
         guard col >= 0, col < 8, row >= 0, row < 8 else { return nil }
         let f = flipped ? 7 - col : col, r = flipped ? row : 7 - row
         return r * 8 + f
+    }
+}
+
+/// The lifted piece's shadow; the other pieces have none (32 shadows cost a frame on older iPhones).
+struct AvraDragShadow: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        if active { content.shadow(color: .black.opacity(0.35), radius: 8, y: 6) } else { content }
     }
 }
 
@@ -473,7 +460,7 @@ struct AvraChessScreen: View {
         ScrollView {
             VStack(spacing: 12) {
                 HStack {
-                    Text(twoPlayers ? "👥 Вдвоём на одном телефоне" : "🤖 AvraBot · \(AvraChessAi.levelNames[game.level]) (\(AvraChessAi.levelRating[game.level]))")
+                    Text(twoPlayers ? L("👥 Вдвоём на одном телефоне", "👥 Two players on one phone") : "🤖 AvraBot · \(AvraChessAi.levelNames[game.level]) (\(AvraChessAi.levelRating[game.level]))")
                         .font(.headline)
                     Spacer()
                 }
@@ -491,27 +478,27 @@ struct AvraChessScreen: View {
                     .cornerRadius(12)
                 HStack(spacing: 10) {
                     Button(action: { game.undo() }) {
-                        Label("Отменить ход", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
+                        Label(L("Отменить ход", "Undo move"), systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     Button(action: { game.newGame() }) {
-                        Label("Новая партия", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity)
+                        Label(L("Новая партия", "New game"), systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                 }
                 if game.board.ply > 0 {
                     Button(action: {
                         let moves = game.uciMoves
-                        navigation?.push(title: "Обзор игры") { AvraChessReviewScreen(moves: moves) }
+                        navigation?.push(title: L("Обзор игры", "Game review")) { AvraChessReviewScreen(moves: moves) }
                     }) {
-                        Label("Обзор игры", systemImage: "magnifyingglass").frame(maxWidth: .infinity)
+                        Label(L("Обзор игры", "Game review"), systemImage: "magnifyingglass").frame(maxWidth: .infinity)
                     }.buttonStyle(.bordered)
                 }
-                Button(action: { navigation?.push(title: "Оформление шахмат") { AvraChessSettingsScreen() } }) {
-                    Label("Доска, фигуры, звуки", systemImage: "paintpalette").frame(maxWidth: .infinity)
+                Button(action: { navigation?.push(title: L("Оформление шахмат", "Chess style")) { AvraChessSettingsScreen() } }) {
+                    Label(L("Доска, фигуры, звуки", "Board, pieces, sounds"), systemImage: "paintpalette").frame(maxWidth: .infinity)
                 }.buttonStyle(.bordered)
                 if !twoPlayers {
-                    Picker("Уровень", selection: $game.level) {
+                    Picker(L("Уровень", "Level"), selection: $game.level) {
                         ForEach(0..<4, id: \.self) { i in Text(AvraChessAi.levelNames[i]).tag(i) }
                     }
                     .pickerStyle(.segmented)
@@ -520,7 +507,6 @@ struct AvraChessScreen: View {
             .padding(16)
         }
         .background(theme.backgroundColor.ignoresSafeArea())
-        .onDisappear { AvraTimeStop.cancel() }
         .sgNavigationTitle("AvraChess")
     }
 }

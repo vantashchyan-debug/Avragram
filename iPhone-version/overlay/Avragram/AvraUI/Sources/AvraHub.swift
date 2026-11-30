@@ -22,7 +22,7 @@ struct AvraHubView: View {
                 if let v = updater.latest, let url = updater.url {
                     Link(destination: url) {
                         HStack {
-                            Text("⬆️ Вышла новая версия \(v). Скачай IPA и открой в SideStore").font(.subheadline.bold())
+                            Text(L("⬆️ Вышла новая версия \(v). Скачай IPA и открой в SideStore", "⬆️ Version \(v) is out. Download the IPA and open it in SideStore")).font(.subheadline.bold())
                             Spacer()
                         }
                         .padding(12)
@@ -31,57 +31,74 @@ struct AvraHubView: View {
                 }
                 VStack(spacing: 6) {
                     Text("Avragram").font(.system(size: 30, weight: .heavy))
-                    Text("для iPhone · \(avragramIOSVersion)").font(.subheadline).foregroundColor(theme.secondaryTextColor)
+                    Text(L("для iPhone · \(avragramIOSVersion)", "for iPhone · \(avragramIOSVersion)")).font(.subheadline).foregroundColor(theme.secondaryTextColor)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
 
-                section("Развлекуха") {
-                    row("♟", "AvraChess", "Шахматы против AvraBot, 4 уровня") {
+                section(L("Развлекуха", "Fun")) {
+                    row("♟", "AvraChess", L("Шахматы против AvraBot, 4 уровня", "Chess against AvraBot, 4 levels")) {
                         navigation?.push(title: "AvraChess") { AvraChessScreen(level: 1) }
                     }
-                    row("👥", "AvraChess вдвоём", "Двое на одном телефоне") {
+                    row("👥", L("AvraChess вдвоём", "AvraChess for two"), L("Двое на одном телефоне", "Two players on one phone")) {
                         navigation?.push(title: "AvraChess") { AvraChessScreen(level: 0, twoPlayers: true) }
                     }
-                    row("🌐", "AvraChess онлайн", "С другом через личку, рейтинг Эло, играет и с Android") {
-                        navigation?.push(title: "AvraChess онлайн") { AvraChessOnlineScreen() }
+                    row("🌐", L("AvraChess онлайн", "AvraChess online"), L("С другом через личку, рейтинг Эло, играет и с Android", "With a friend over a private chat, Elo rating, works with Android too")) {
+                        navigation?.push(title: L("AvraChess онлайн", "AvraChess online")) { AvraChessOnlineScreen() }
                     }
-                    row("📨", "Спам", "Отправить сообщение несколько раз в выбранный чат") {
-                        navigation?.push(title: "Спам") { AvraSpamScreen(context: context) }
+                    row("🚢", L("Морской бой", "Sea battle"), L("Против бота", "Against the bot")) {
+                        navigation?.push(title: L("Морской бой", "Sea battle")) { AvraSeaScreen(level: 1) }
                     }
-                    row("🎛", "Саундпад", "12 звуков и свои, слышно собеседнику в звонке") {
-                        navigation?.push(title: "Саундпад") { AvraSoundpadScreen() }
+                    row("⚓️", L("Морской бой онлайн", "Sea battle online"), L("С другом через личку, совместим с Android", "With a friend over a private chat, works with Android")) {
+                        navigation?.push(title: L("Морской бой онлайн", "Sea battle online")) { AvraSeaOnlineLobby() }
                     }
-                    row("🎙", "Voice changer", "Бас, хелий, робот, эхо, рация, демон и другие") {
+                }
+
+                section(L("Игры", "Games")) {
+                    ForEach(AvraHubView.games) { g in
+                        row(g.emoji, g.title, g.info) {
+                            navigation?.push(title: g.title) { AvraGameScreenFor(kind: g) }
+                        }
+                    }
+                }
+
+                section(L("Инструменты", "Tools")) {
+                    row("📨", L("Спам", "Spam"), L("Отправить сообщение несколько раз в выбранный чат", "Send a message several times to a chosen chat")) {
+                        navigation?.push(title: L("Спам", "Spam")) { AvraSpamScreen(context: context) }
+                    }
+                    row("🎛", L("Саундпад", "Soundpad"), L("12 звуков и свои, слышно собеседнику в звонке", "12 sounds plus your own, heard by the other side in a call")) {
+                        navigation?.push(title: L("Саундпад", "Soundpad")) { AvraSoundpadScreen() }
+                    }
+                    row("🎙", "Voice changer", L("Бас, хелий, робот, эхо, рация, демон и другие", "Bass, helium, robot, echo, radio, demon and more")) {
                         navigation?.push(title: "Voice changer") { AvraVoiceScreen() }
                     }
                 }
 
-                section("Оформление") {
-                    row("🎨", "Темы, шрифты, скругления", "35 тем Avragram, 20 шрифтов, форма пузырей") {
-                        navigation?.push(title: "Оформление") { AvraAppearanceScreen(context: context) }
+                section(L("Оформление", "Appearance")) {
+                    row("🎨", L("Темы", "Themes"), L("35 тем Avragram, шрифты, скругления", "35 Avragram themes, fonts, bubble corners")) {
+                        navigation?.push(title: L("Оформление", "Appearance")) { AvraAppearanceScreen(context: context) }
                     }
-                    row("🎬", "Видео при запуске", "Видео Avragram вперемешку, своё видео или фото") {
-                        navigation?.push(title: "Видео при запуске") { AvraIntroSettingsScreen() }
-                    }
-                }
-
-                section("Приватность") {
-                    row("🔇", "Мут и «Сказано за спиной»", "Сообщения замученного удаляются у обоих сразу") {
-                        navigation?.push(title: "Мут") { AvraMuteScreen(context: context) }
-                    }
-                    row("🗑", "Удалённые сообщения", "Сохранять то, что удалил собеседник") {
-                        navigation?.push(title: "Приватность") { AvraPrivacyScreen() }
+                    row("🎬", L("Видео при запуске", "Launch video"), L("Видео Avragram, свои видео вперемешку или фото", "Avragram videos, your own videos shuffled, or a photo")) {
+                        navigation?.push(title: L("Видео при запуске", "Launch video")) { AvraIntroSettingsScreen() }
                     }
                 }
 
-                section("Настройки") {
-                    row("⚙️", "Swiftgram", "Настройки, на которых основан Avragram") {
+                section(L("Приватность", "Privacy")) {
+                    row("🔇", L("Мут и «Сказано за спиной»", "Mute and “Said behind your back”"), L("Сообщения замученного удаляются у обоих сразу", "A muted person's messages are deleted for both at once")) {
+                        navigation?.push(title: L("Мут", "Mute")) { AvraMuteScreen(context: context) }
+                    }
+                    row("🗑", L("Удалённые сообщения", "Deleted messages"), L("Сохранять то, что удалил собеседник", "Keep what the other side deleted")) {
+                        navigation?.push(title: L("Приватность", "Privacy")) { AvraPrivacyScreen() }
+                    }
+                }
+
+                section(L("Настройки", "Settings")) {
+                    row("⚙️", L("Интерфейс и чаты", "Interface & chats"), L("Вкладки, папки, список чатов, истории, перевод, меню сообщений и другое", "Tabs, folders, chat list, stories, translation, message menu and more")) {
                         navigation?.push(sgSettingsController(context: context))
                     }
                 }
 
-                Text("Avragram для iPhone основан на Swiftgram (GPL). Онлайн-игры совместимы с Avragram для Android.")
+                Text(L("Онлайн-игры совместимы с Avragram для Android.", "Online games work with Avragram for Android."))
                     .font(.footnote)
                     .foregroundColor(theme.secondaryTextColor)
                     .padding(.horizontal, 4)
@@ -92,6 +109,9 @@ struct AvraHubView: View {
         .onAppear { updater.check() }
         .sgNavigationTitle("Avragram")
     }
+
+    /// Avra48 and the snake first (asked for by name), then the rest.
+    static let games: [AvraGameKind] = [.g2048, .snake, .blast, .drop, .run, .bird]
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -124,6 +144,7 @@ struct AvraHubView: View {
 /// Settings → Avragram.
 public func avragramSettingsController(context: AccountContext) -> ViewController {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    AvraL10n.languageCode = presentationData.strings.baseLanguageCode
     return SGSwiftUIController(
         title: "Avragram",
         presentationData: presentationData,

@@ -17,10 +17,10 @@ struct AvraMuteScreen: View {
     var body: some View {
         Form {
             Section {
-                Button("Замутить человека") { pick() }
+                Button(L("Замутить человека", "Mute someone")) { pick() }
             }
-            Section(header: Text("Замученные · Сказано за спиной")) {
-                if muted.isEmpty { Text("Никого").foregroundColor(theme.secondaryTextColor) }
+            Section(header: Text(L("Замученные · Сказано за спиной", "Muted · Said behind your back"))) {
+                if muted.isEmpty { Text(L("Никого", "Nobody")).foregroundColor(theme.secondaryTextColor) }
                 ForEach(muted, id: \.id) { peer in
                     HStack {
                         Button(action: {
@@ -28,11 +28,11 @@ struct AvraMuteScreen: View {
                         }) {
                             VStack(alignment: .leading) {
                                 Text(peer.debugDisplayTitle).foregroundColor(theme.primaryTextColor)
-                                Text("Сообщений за спиной: \(AvraMute.behind(peer.id).count)").font(.footnote).foregroundColor(theme.secondaryTextColor)
+                                Text(L("Сообщений за спиной: \(AvraMute.behind(peer.id).count)", "Messages behind your back: \(AvraMute.behind(peer.id).count)")).font(.footnote).foregroundColor(theme.secondaryTextColor)
                             }
                         }
                         Spacer()
-                        Button("Размутить") {
+                        Button(L("Размутить", "Unmute")) {
                             _ = AvraMute.toggle(peer.id)
                             load()
                         }.buttonStyle(.bordered)
@@ -40,12 +40,12 @@ struct AvraMuteScreen: View {
                 }
             }
             Section {
-                Text("Мут работает в личных чатах. Новое сообщение замученного удаляется у вас обоих сразу, как приходит: у тебя оно не появляется ни в чате, ни в уведомлениях. Копия текста хранится только на этом телефоне. Старые сообщения остаются.")
+                Text(L("Мут работает в личных чатах. Новое сообщение замученного удаляется у вас обоих сразу, как приходит: у тебя оно не появляется ни в чате, ни в уведомлениях. Копия текста хранится только на этом телефоне. Старые сообщения остаются.", "Mute works in private chats. A muted person's new message is deleted for both of you as soon as it arrives: it never shows up in the chat or in notifications. A copy of the text is kept only on this phone. Older messages stay."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
         }
         .onAppear { load() }
-        .sgNavigationTitle("Мут")
+        .sgNavigationTitle(L("Мут", "Mute"))
     }
 
     private func load() {
@@ -57,7 +57,7 @@ struct AvraMuteScreen: View {
     }
 
     private func pick() {
-        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats], hasChatListSelector: true, hasContactSelector: true, hasGlobalSearch: false, title: "Кого замутить"))
+        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats], hasChatListSelector: true, hasContactSelector: true, hasGlobalSearch: false, title: L("Кого замутить", "Who to mute")))
         controller.peerSelected = { [weak controller] peer, _ in
             controller?.dismiss()
             guard case .user = peer, peer.id != context.account.peerId, !AvraMute.isMuted(peer.id) else { return }
@@ -75,11 +75,11 @@ struct AvraBehindScreen: View {
     var body: some View {
         let items = AvraMute.behind(peerId)
         List {
-            if items.isEmpty { Text("Пока ничего").foregroundColor(theme.secondaryTextColor) }
+            if items.isEmpty { Text(L("Пока ничего", "Nothing yet")).foregroundColor(theme.secondaryTextColor) }
             ForEach(Array(items.enumerated().reversed()), id: \.offset) { item in
                 Text(item.element).textSelection(.enabled)
             }
         }
-        .sgNavigationTitle("Сказано за спиной")
+        .sgNavigationTitle(L("Сказано за спиной", "Said behind your back"))
     }
 }
