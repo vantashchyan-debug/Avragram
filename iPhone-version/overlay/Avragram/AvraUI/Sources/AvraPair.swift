@@ -15,7 +15,7 @@ import SGSwiftUI
 ///    and the friend types it. Nothing is shared before that.
 ///  - Either side turns it off at once; the other side is told and stops too.
 ///  - Transport: hidden messages "🤝 Avragram\n#avrapair v=1 t=…" in their private chat, deleted after reading.
-enum AvraPair {
+public enum AvraPair {
     static let tag = "#avrapair"
     static let out = 0, incoming = 1, active = 2, code = 3
     static let codeMs: Int64 = 5 * 60_000
@@ -196,7 +196,7 @@ enum AvraPair {
     private static var openChat: PeerId?
     private static var closeWork: DispatchWorkItem?
 
-    static func onChatOpened(peerId: PeerId) {
+    public static func onChatOpened(peerId: PeerId) {
         load()
         guard anyActive else { return }
         closeWork?.cancel()
@@ -204,7 +204,7 @@ enum AvraPair {
         broadcast(force: false)
     }
 
-    static func onChatClosed(peerId: PeerId) {
+    public static func onChatClosed(peerId: PeerId) {
         guard openChat == peerId else { return }
         openChat = nil
         guard anyActive else { return }
@@ -255,7 +255,7 @@ enum AvraPair {
 
     private static var typingSent: [String: Int64] = [:]
 
-    static func onTyping(chatPeerId: PeerId) {
+    public static func onTyping(chatPeerId: PeerId) {
         load()
         guard anyActive else { return }
         let now = nowMs
