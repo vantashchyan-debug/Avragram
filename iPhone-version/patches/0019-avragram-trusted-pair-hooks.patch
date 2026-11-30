@@ -1,0 +1,108 @@
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+index 960828bd..c671f23b 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+@@ -774,6 +774,18 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
+     if let sendBlocked = AvraMessageHook.shared.sendBlocked, sendBlocked() {
+         return .single(messages.map { _ in nil })
+     }
++    // Avragram trusted pair: tell the pair module what is being forwarded where
++    if let forwarded = AvraMessageHook.shared.forwarded {
++        var sources: [MessageId] = []
++        for message in messages {
++            if case let .forward(source, _, _, _, _) = message {
++                sources.append(source)
++            }
++        }
++        if !sources.isEmpty {
++            forwarded(peerId, sources)
++        }
++    }
+     let avraMessages = avraCalcProcess(messages)
+     let signal: Signal<[(Bool, EnqueueMessage)], NoError>
+     if let transformOutgoingMessageMedia = account.transformOutgoingMessageMedia {
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+index 711e8161..e589e307 100644
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+@@ -227,6 +227,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+     private var titleStatusIcon: ChatTitleCredibilityIcon = .none
+     
+     private var presenceManager: PeerPresenceStatusManager?
++    private var avraPairObserver: NSObjectProtocol?
+     
+     private var pointerInteraction: PointerInteraction?
+     
+@@ -664,7 +665,11 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+                                         } else {
+                                             userPresence = TelegramUserPresence(status: .none, lastActivity: 0)
+                                         }
+-                                        let (string, activity) = stringAndActivityForUserPresence(strings: self.strings, dateTimeFormat: self.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
++                                        let (presenceString, presenceActivity) = stringAndActivityForUserPresence(strings: self.strings, dateTimeFormat: self.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
++                                        // Avragram trusted pair: what the partner is doing right now
++                                        let avraPairLine = AvraPairHeader.subtitle?(peer.id)
++                                        let string = avraPairLine ?? presenceString
++                                        let activity = avraPairLine != nil || presenceActivity
+                                         let attributedString = NSAttributedString(string: string, font: subtitleFont, textColor: activity ? titleTheme.rootController.navigationBar.accentTextColor : titleTheme.rootController.navigationBar.secondaryTextColor)
+                                         state = .info(attributedString, activity ? .online : .lastSeenTime)
+                                     } else {
+@@ -777,6 +782,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+     
+     deinit {
+         self.agentSelectionDisposable.dispose()
++        if let avraPairObserver = self.avraPairObserver {
++            NotificationCenter.default.removeObserver(avraPairObserver)
++        }
+     }
+     
+     private func observeAgentSelection(peerId: EnginePeer.Id) {
+@@ -849,6 +857,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+         self.presenceManager = PeerPresenceStatusManager(update: { [weak self] in
+             let _ = self?.updateStatus()
+         })
++        self.avraPairObserver = NotificationCenter.default.addObserver(forName: AvraPairHeader.changed, object: nil, queue: .main, using: { [weak self] _ in
++            let _ = self?.updateStatus()
++        })
+         
+         self.button.addTarget(self, action: #selector(self.buttonPressed), forControlEvents: [.touchUpInside])
+         self.button.highligthedChanged = { [weak self] highlighted in
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+index 9f38c69a..d167dcf2 100644
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -1,4 +1,5 @@
+ import SGSimpleSettings
++import AvraUI
+ import Foundation
+ import UIKit
+ import Postbox
+@@ -6813,6 +6814,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+             |> deliverOnMainQueue).startStrict(next: { [weak self] value in
+                 if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages && strongSelf.presentationInterfaceState.currentSendAsPeerId == nil {
+                     strongSelf.context.account.updateLocalInputActivity(peerId: activitySpace, activity: .typingText, isPresent: value)
++                    if value {
++                        AvraPair.onTyping(chatPeerId: activitySpace.peerId) // Avragram trusted pair
++                    }
+                 }
+             })
+         
+@@ -8060,6 +8064,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     override public func viewDidAppear(_ animated: Bool) {
+         super.viewDidAppear(animated)
+         self.forwardSideListAppearance(.didAppear, animated: animated)
++        if let peerId = self.chatLocation.peerId {
++            AvraPair.onChatOpened(peerId: peerId) // Avragram trusted pair
++        }
+         
+         self.didAppear = true
+         
+@@ -8507,6 +8514,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     override public func viewDidDisappear(_ animated: Bool) {
+         super.viewDidDisappear(animated)
+         self.forwardSideListAppearance(.didDisappear, animated: animated)
++        if let peerId = self.chatLocation.peerId {
++            AvraPair.onChatClosed(peerId: peerId) // Avragram trusted pair
++        }
+     }
+     
+     override public func viewWillDisappear(_ animated: Bool) {

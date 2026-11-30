@@ -50,6 +50,15 @@ struct AvraHubView: View {
                     row("🚢", L("Морской бой", "Sea battle"), L("Против бота", "Against the bot")) {
                         navigation?.push(title: L("Морской бой", "Sea battle")) { AvraSeaScreen(level: 1) }
                     }
+                    row("⛀", L("Шашки", "Draughts"), L("Русские шашки против AvraBot, 5 уровней", "Russian draughts against AvraBot, 5 levels")) {
+                        navigation?.push(title: L("Шашки", "Draughts")) { AvraDraughtsScreen(level: 1) }
+                    }
+                    row("👥", L("Шашки вдвоём", "Draughts for two"), L("Двое на одном телефоне", "Two players on one phone")) {
+                        navigation?.push(title: L("Шашки", "Draughts")) { AvraDraughtsScreen(level: 0, twoPlayers: true) }
+                    }
+                    row("🌐", L("Шашки онлайн", "Draughts online"), L("С другом через личку, рейтинг Эло, совместимо с Android", "With a friend over a private chat, Elo rating, works with Android")) {
+                        navigation?.push(title: L("Шашки онлайн", "Draughts online")) { AvraDraughtsOnlineLobby() }
+                    }
                     row("⚓️", L("Морской бой онлайн", "Sea battle online"), L("С другом через личку, совместим с Android", "With a friend over a private chat, works with Android")) {
                         navigation?.push(title: L("Морской бой онлайн", "Sea battle online")) { AvraSeaOnlineLobby() }
                     }
@@ -90,6 +99,9 @@ struct AvraHubView: View {
                 section(L("Приватность", "Privacy")) {
                     row("🔇", L("Мут и «Сказано за спиной»", "Mute and “Said behind your back”"), L("Сообщения замученного удаляются у обоих сразу", "A muted person's messages are deleted for both at once")) {
                         navigation?.push(title: L("Мут", "Mute")) { AvraMuteScreen(context: context) }
+                    }
+                    row("🤝", L("Доверенная парочка", "Trusted pair"), L("Вдвоём видите чаты, набор, пересылки и онлайн друг друга — только по согласию", "See each other's chats, typing, forwards and online status: only with consent")) {
+                        navigation?.push(title: L("Доверенная парочка", "Trusted pair")) { AvraPairScreen() }
                     }
                     row("🗑", L("Удалённые сообщения", "Deleted messages"), L("Сохранять то, что удалил собеседник", "Keep what the other side deleted")) {
                         navigation?.push(title: L("Приватность", "Privacy")) { AvraPrivacyScreen() }

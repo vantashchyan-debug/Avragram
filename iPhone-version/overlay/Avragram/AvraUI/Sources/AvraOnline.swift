@@ -31,6 +31,7 @@ public final class AvraOnline {
         })
         AvraChatMenuProvider.install()
         AvraMod.attach(context: context)
+        DispatchQueue.main.async { AvraPair.attach() }
         AvraMute.load(account: context.account.peerId)
         loadSelfName(context: context)
         let account = context.account
@@ -44,6 +45,14 @@ public final class AvraOnline {
             }
             if AvraSeaNet.isProtocol(text) {
                 DispatchQueue.main.async { AvraSeaNet.receive(peerId: peerId, messageId: messageId, outgoing: outgoing, text: text) }
+                return true
+            }
+            if AvraPair.isProtocol(text) {
+                DispatchQueue.main.async { AvraPair.receive(peerId: peerId, messageId: messageId, outgoing: outgoing, text: text, date: date) }
+                return true
+            }
+            if AvraDraughtsNet.isProtocol(text) {
+                DispatchQueue.main.async { AvraDraughtsNet.receive(peerId: peerId, messageId: messageId, outgoing: outgoing, text: text, date: date) }
                 return true
             }
             if let kind = AvraUnsupported.kind(of: text) {
@@ -130,6 +139,20 @@ public final class AvraOnline {
         if kind == "sea" {
             let controller = SGSwiftUIControllerFactory.make(title: L("Морской бой", "Sea battle"), context: context, presentationData: presentationData) {
                 AvraSeaOnlineScreen(gameId: id)
+            }
+            navigationController?.pushViewController(controller)
+            return true
+        }
+        if kind == "pair" {
+            let controller = SGSwiftUIControllerFactory.make(title: L("Доверенная парочка", "Trusted pair"), context: context, presentationData: presentationData) {
+                AvraPairScreen()
+            }
+            navigationController?.pushViewController(controller)
+            return true
+        }
+        if kind == "draughts" {
+            let controller = SGSwiftUIControllerFactory.make(title: L("Шашки", "Draughts"), context: context, presentationData: presentationData) {
+                AvraDraughtsOnlineGameScreen(gameId: id)
             }
             navigationController?.pushViewController(controller)
             return true
@@ -232,7 +255,7 @@ enum AvraMute {
 /// Hidden messages and cards of Avragram features the iPhone version does not have yet: hidden, and the
 /// person is told once (per chat and feature, at most every 12 hours) instead of seeing protocol text.
 enum AvraUnsupported {
-    private static let tags: [(tag: String, kind: String)] = [("#avradraughts", "draughts"), ("#avrapair", "pair"), ("#avrarap", "rap")]
+    private static let tags: [(tag: String, kind: String)] = [("#avrarap", "rap")]
 
     static func kind(of text: String) -> String? {
         for t in tags where text.contains(t.tag + " ") || text.contains(t.tag + "\n") || text.hasSuffix(t.tag) {

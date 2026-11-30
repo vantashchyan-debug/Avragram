@@ -22,3 +22,11 @@ public struct AvraChatMenuItem {
 public enum AvraChatMenu {
     public static var provider: ((AccountContext, EnginePeer) -> [AvraChatMenuItem])?
 }
+
+/// Avragram trusted pair: the line shown instead of "online / last seen" in the chat header with the
+/// partner ("✍️ typing → X", "💬 in the chat with X"). Filled by AvraUI; the header re-reads it when
+/// `changed` is posted.
+public enum AvraPairHeader {
+    public static let changed = Notification.Name("AvraPairChanged")
+    public static var subtitle: ((EnginePeer.Id) -> String?)?
+}

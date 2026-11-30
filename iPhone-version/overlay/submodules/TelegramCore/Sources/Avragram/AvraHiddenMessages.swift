@@ -19,6 +19,7 @@ public final class AvraMessageHook {
     private var currentMuted: Set<PeerId> = Set()
     private var currentModMuted: [Int64: Int32] = [:]
     private var currentSendBlocked: (() -> Bool)?
+    private var currentForwarded: ((PeerId, [MessageId]) -> Void)?
 
     private init() {
     }
@@ -62,6 +63,20 @@ public final class AvraMessageHook {
         set {
             self.lock.lock()
             self.currentSendBlocked = newValue
+            self.lock.unlock()
+        }
+    }
+
+    /// (destination chat, source messages) of every forward this account sends (trusted pair).
+    public var forwarded: ((PeerId, [MessageId]) -> Void)? {
+        get {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            return self.currentForwarded
+        }
+        set {
+            self.lock.lock()
+            self.currentForwarded = newValue
             self.lock.unlock()
         }
     }

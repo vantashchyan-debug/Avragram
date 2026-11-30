@@ -35,6 +35,12 @@ enum AvraChatMenuProvider {
                     AvraChessOnlineGameScreen(gameId: g.id, cardKind: "")
                 })
             })
+            out.append(AvraChatMenuItem(title: L("Вызвать на шашки", "Challenge to draughts"), icon: "circle.grid.2x2") { push in
+                let g = AvraDraughtsNet.invite(peer: AvraOnline.userId(peer.id), name: name, tc: 2, color: 0, ranked: true)
+                push(SGSwiftUIControllerFactory.make(title: L("Шашки", "Draughts"), context: context, presentationData: presentationData) {
+                    AvraDraughtsOnlineGameScreen(gameId: g.id)
+                })
+            })
             out.append(AvraChatMenuItem(title: L("Морской бой", "Sea battle"), icon: "ferry") { push in
                 let g = AvraSeaNet.invite(peer: AvraOnline.userId(peer.id), name: name, fleet: AvraSeaBoard.random())
                 push(SGSwiftUIControllerFactory.make(title: L("Морской бой", "Sea battle"), context: context, presentationData: presentationData) {
