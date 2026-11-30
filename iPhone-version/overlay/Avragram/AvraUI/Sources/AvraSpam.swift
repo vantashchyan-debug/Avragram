@@ -49,6 +49,8 @@ final class AvraSpamRunner: ObservableObject {
 
 struct AvraSpamScreen: View {
     let context: AccountContext
+    /// Opened from a chat's long-press menu: that chat is already chosen.
+    var initialPeer: EnginePeer? = nil
     @StateObject var runner = AvraSpamRunner()
     @Environment(\.sgTheme) var theme
     @Environment(\.sgNavigation) var navigation
@@ -87,6 +89,9 @@ struct AvraSpamScreen: View {
             }
         }
         .onDisappear { runner.stop() }
+        .onAppear {
+            if runner.peer == nil, let peer = initialPeer { runner.peer = peer }
+        }
         .sgNavigationTitle(L("Спам", "Spam"))
     }
 

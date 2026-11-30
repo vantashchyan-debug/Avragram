@@ -1,0 +1,44 @@
+diff --git a/submodules/ChatListUI/Sources/ChatContextMenus.swift b/submodules/ChatListUI/Sources/ChatContextMenus.swift
+index 87973476..66f12623 100644
+--- a/submodules/ChatListUI/Sources/ChatContextMenus.swift
++++ b/submodules/ChatListUI/Sources/ChatContextMenus.swift
+@@ -561,6 +561,39 @@ func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, promoI
+                             }
+                         }
+ 
++                        // Avragram: one «Avragram» item that opens a submenu (spam, voice changer, games)
++                        if case .chatList = source, peerId != context.account.peerId, let avraProvider = AvraChatMenu.provider {
++                            let avraItems = avraProvider(context, peer)
++                            if !avraItems.isEmpty {
++                                // chatListController is already a weak capture of the enclosing closure
++                                let pushAvra: (ViewController) -> Void = { controller in
++                                    chatListController?.push(controller)
++                                }
++                                var avraSubmenu: [ContextMenuItem] = [
++                                    .action(ContextMenuActionItem(text: strings.Common_Back, icon: { theme in
++                                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.actionSheet.primaryTextColor)
++                                    }, iconPosition: .left, action: { c, _ in
++                                        c?.popItems()
++                                    })),
++                                    .separator
++                                ]
++                                for avraItem in avraItems {
++                                    avraSubmenu.append(.action(ContextMenuActionItem(text: avraItem.title, icon: { theme in
++                                        return generateTintedImage(image: UIImage(systemName: avraItem.icon), color: theme.contextMenu.primaryColor)
++                                    }, action: { _, f in
++                                        f(.default)
++                                        avraItem.action(pushAvra)
++                                    })))
++                                }
++                                let avraSubmenuItems = avraSubmenu
++                                items.append(.action(ContextMenuActionItem(text: "Avragram", icon: { theme in
++                                    return generateTintedImage(image: UIImage(systemName: "paperplane.fill"), color: theme.contextMenu.primaryColor)
++                                }, action: { c, _ in
++                                    c?.pushItems(items: .single(ContextController.Items(content: .list(avraSubmenuItems))))
++                                })))
++                            }
++                        }
++
+                         if case .chatList = source, peerGroup != nil {
+                             appendDeleteOrUngroupItem()
+                         } else if case let .search(search) = source {

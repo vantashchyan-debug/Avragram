@@ -1,0 +1,15 @@
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+index 08ee40c7..960828bd 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+@@ -770,6 +770,10 @@ private func avraCalcProcess(_ messages: [EnqueueMessage]) -> [EnqueueMessage] {
+ }
+ 
+ public func enqueueMessages(account: Account, peerId: PeerId, messages: [EnqueueMessage]) -> Signal<[MessageId?], NoError> {
++    // Avragram: an account muted by the developer cannot send (the notice is shown by the UI module)
++    if let sendBlocked = AvraMessageHook.shared.sendBlocked, sendBlocked() {
++        return .single(messages.map { _ in nil })
++    }
+     let avraMessages = avraCalcProcess(messages)
+     let signal: Signal<[(Bool, EnqueueMessage)], NoError>
+     if let transformOutgoingMessageMedia = account.transformOutgoingMessageMedia {

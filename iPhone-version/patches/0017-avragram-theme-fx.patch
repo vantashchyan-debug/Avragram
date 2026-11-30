@@ -1,0 +1,94 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
+index c8cf0659..1f99bc31 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
+@@ -743,6 +743,15 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
+     }
+     
+     override open func animateInsertion(_ currentTimestamp: Double, duration: Double, options: ListViewItemAnimationOptions) {
++        // Avragram: the theme's message appearance
++        if let item = self.item {
++            var focus: CGPoint?
++            if let source = self.getMessageContextSourceNode(stableId: nil) {
++                let rect = source.view.convert(source.contentRect, to: self.view)
++                focus = CGPoint(x: rect.midX, y: rect.midY)
++            }
++            AvraChatFx.messageAppeared(layer: self.layer, focus: focus, accent: item.presentationData.theme.theme.list.itemAccentColor)
++        }
+         if options.short {
+             //self.layer.animateBoundsOriginYAdditive(from: -self.bounds.size.height, to: 0.0, duration: 0.4, timingFunction: kCAMediaTimingFunctionSpring)
+         } else {
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+index 19279e6a..66ca4553 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -6144,6 +6144,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     }
+     
+     @objc func sendButtonPressed() {
++        AvraChatFx.sendPressed(buttonLayer: self.sendActionButtons.sendButton.layer) // Avragram
+         if let richTextInputNode = self.richTextInputNode, let presentationInterfaceState = self.presentationInterfaceState, let editMessage = presentationInterfaceState.interfaceState.editMessage, let inputTextMaxLength = editMessage.inputTextMaxLength {
+             let textCount = Int32(self.richTextInputNode?.text.count ?? 0)
+             let remainingCount = inputTextMaxLength - textCount
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+index 349cb54d..9f38c69a 100644
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -498,6 +498,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     
+     var willAppear = false
+     var didAppear = false
++    var avraWallTap: AvraWallTapHandler?
+     var enableAnimations = false
+     var scheduledActivateInput: ChatControllerActivateInput?
+     
+@@ -7893,6 +7894,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+             self.chatDisplayNode.historyNode.refreshPollActionsForVisibleMessages()
+         } else {
+             self.willAppear = true
++            // Avragram: the theme's "opening a chat" effect, and double tap → next wallpaper photo
++            AvraChatFx.chatOpened(listLayer: self.chatDisplayNode.historyNode.layer, accent: self.presentationData.theme.list.itemAccentColor)
++            self.avraWallTap = AvraWallTapHandler(listNode: self.chatDisplayNode.historyNode)
+             
+             // Limit this to reply threads just to be safe now
+             if case .replyThread = self.chatLocation {
+diff --git a/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift b/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
+index 98d18c6e..6a39878c 100644
+--- a/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
++++ b/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
+@@ -1222,6 +1222,8 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+         return self._isReady.get()
+     }
+ 
++    private let avraExtras = AvraWallpaperExtrasView(frame: CGRect())
++
+     init(context: AccountContext, useSharedAnimationPhase: Bool) {
+         self.context = context
+         self.useSharedAnimationPhase = useSharedAnimationPhase
+@@ -1261,6 +1263,9 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+         self.layer.addSublayer(self.patternImageLayer)
+         
+         self.layer.addSublayer(self.dimLayer)
++
++        // Avragram: live wallpaper / photo shuffle / live background, over the wallpaper
++        self.view.addSubview(self.avraExtras)
+     }
+ 
+     deinit {
+@@ -1818,6 +1823,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+     public func updateLayout(size: CGSize, displayMode: WallpaperDisplayMode, transition: ContainedViewLayoutTransition) {
+         let isFirstLayout = self.validLayout == nil
+         self.validLayout = (size, displayMode)
++        transition.updateFrame(view: self.avraExtras, frame: CGRect(origin: CGPoint(), size: size))
+         
+         if let freeBackgroundPortalSourceView = self.freeBackgroundPortalSourceView {
+             transition.updateFrame(view: freeBackgroundPortalSourceView, frame: CGRect(origin: CGPoint(), size: size))
+@@ -1899,6 +1905,8 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+     }
+     
+     public func updateBubbleTheme(bubbleTheme: PresentationTheme, bubbleCorners: PresentationChatBubbleCorners) {
++        self.avraExtras.accentColor = bubbleTheme.list.itemAccentColor
++        self.avraExtras.isDark = bubbleTheme.overallDarkAppearance
+         if self.bubbleTheme !== bubbleTheme || self.bubbleCorners != bubbleCorners {
+             self.bubbleTheme = bubbleTheme
+             self.bubbleCorners = bubbleCorners

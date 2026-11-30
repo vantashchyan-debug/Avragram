@@ -23,7 +23,8 @@ enum AvraAppearance {
 
     static func apply(_ style: AvraStyle, context: AccountContext, font: Bool) {
         UserDefaults.standard.set(style.id, forKey: styleKey)
-        if font { currentFont = style.font }
+        AvraMessageSounds.refresh()
+        if font { AvraThemeCustom.writeEffective(style) }
         let index = Int32(1000 + (AvraStyle.all.firstIndex { $0.id == style.id } ?? 0))
         let wallpaper = TelegramWallpaper.gradient(TelegramWallpaper.Gradient(id: nil, colors: style.wallpaper, settings: WallpaperSettings()))
         let accent = PresentationThemeAccentColor(index: index, baseColor: .custom, accentColor: style.accent, bubbleColors: [style.outBubble], wallpaper: wallpaper)
@@ -39,7 +40,7 @@ enum AvraAppearance {
             var wallpapers = updated.themeSpecificChatWallpapers
             wallpapers[coloredThemeIndex(reference: reference, accentColor: accent)] = wallpaper
             updated.themeSpecificChatWallpapers = wallpapers
-            let r = max(0, min(17, style.bubbleRadius))
+            let r = max(0, min(17, AvraThemeCustom.radius(style)))
             updated.chatBubbleSettings = PresentationChatBubbleSettings(mainRadius: r, auxiliaryRadius: max(2, r / 2), mergeBubbleCorners: true)
             return updated
         }).start()
@@ -62,9 +63,8 @@ struct AvraAppearanceScreen: View {
     let context: AccountContext
     @Environment(\.sgTheme) var theme
     @State var selected: String? = UserDefaults.standard.string(forKey: AvraAppearance.styleKey)
-    @State var font: String? = AvraAppearance.currentFont
-    @State var radius: Double = 16
     @State var restartNeeded = false
+    @Environment(\.sgNavigation) var navigation
 
     var body: some View {
         ScrollView {
@@ -79,25 +79,15 @@ struct AvraAppearanceScreen: View {
                     ForEach(AvraStyle.all) { s in
                         Button(action: {
                             selected = s.id
+                            let keys = AvraThemeCustom.Part.allCases.map { $0.appKey }
+                            let before = keys.map { UserDefaults.standard.string(forKey: $0) }
                             AvraAppearance.apply(s, context: context, font: true)
-                            if font != s.font { restartNeeded = true }
-                            font = s.font
-                            radius = Double(s.bubbleRadius)
+                            if before != keys.map({ UserDefaults.standard.string(forKey: $0) }) { restartNeeded = true }
                             AvraHaptics.tap()
                         }) { card(s) }.buttonStyle(.plain)
                     }
                 }
-                Text(L("ШРИФТ", "FONT")).font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
-                VStack(spacing: 0) {
-                    fontRow(nil, L("Системный (San Francisco)", "System (San Francisco)"))
-                    ForEach(AvraFonts.families, id: \.self) { f in fontRow(f, f) }
-                }
-                .background(theme.secondaryBackgroundColor).cornerRadius(14)
-                Text(L("СКРУГЛЕНИЕ ПУЗЫРЕЙ: \(Int(radius))", "BUBBLE CORNERS: \(Int(radius))")).font(.caption.bold()).foregroundColor(theme.secondaryTextColor)
-                Slider(value: $radius, in: 0...17, step: 1, onEditingChanged: { editing in
-                    if !editing { AvraAppearance.setBubbleRadius(Int32(radius), context: context) }
-                })
-                Text(L("Тема меняет цвета, обои чата, скругление пузырей и шрифт. Цвета применяются сразу через настройки тем Telegram.", "A theme changes colors, chat wallpaper, bubble corners and font. Colors apply at once through Telegram theme settings."))
+                Text(L("Тап по карточке включает тему. ⚙︎ — её шрифты по частям, скругление, анимации, обои и звуки.", "Tap a card to turn the theme on. ⚙︎ sets its fonts per part, corners, animations, wallpaper and sounds."))
                     .font(.footnote).foregroundColor(theme.secondaryTextColor)
             }
             .padding(16)
@@ -117,28 +107,32 @@ struct AvraAppearanceScreen: View {
                     .padding(8)
             }
             .cornerRadius(10)
-            Text(s.title).font(.subheadline.bold()).foregroundColor(theme.primaryTextColor).lineLimit(1)
-            Text(s.font).font(.caption).foregroundColor(theme.secondaryTextColor)
+            HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s.title).font(.custom(AvraThemeCustom.font(.titles, s) == AvraThemeCustom.system ? "System" : AvraThemeCustom.font(.titles, s), size: 15).weight(.semibold)).foregroundColor(theme.primaryTextColor).lineLimit(1)
+                    Text(fontSummary(s)).font(.caption).foregroundColor(theme.secondaryTextColor).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Button(action: {
+                    navigation?.push(title: s.title) { AvraThemeEditorScreen(context: context, style: s) }
+                }) {
+                    Image(systemName: "gearshape.fill").font(.system(size: 15))
+                        .foregroundColor(selected == s.id ? .white : theme.primaryTextColor)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(selected == s.id ? theme.accentColor : theme.backgroundColor.opacity(0.6)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Настроить тему ", "Customize theme ") + s.title)
+            }
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 14).fill(theme.secondaryBackgroundColor))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected == s.id ? theme.accentColor : Color.clear, lineWidth: 2))
     }
 
-    private func fontRow(_ family: String?, _ title: String) -> some View {
-        Button(action: {
-            AvraAppearance.currentFont = family
-            if font != family { restartNeeded = true }
-            font = family
-            AvraHaptics.tap()
-        }) {
-            HStack {
-                Text(title).font(family.map { SwiftUI.Font.custom($0, size: 17) } ?? SwiftUI.Font.body).foregroundColor(theme.primaryTextColor)
-                Spacer()
-                if font == family { Image(systemName: "checkmark").foregroundColor(theme.accentColor) }
-            }
-            .padding(.horizontal, 14).padding(.vertical, 11)
-            .contentShape(Rectangle())
-        }.buttonStyle(.plain)
+    private func fontSummary(_ s: AvraStyle) -> String {
+        let set = Set(AvraThemeCustom.Part.allCases.map { AvraThemeCustom.font($0, s) })
+        if set.count == 1, let one = set.first { return one == AvraThemeCustom.system ? L("Системный", "System") : one }
+        return L("Шрифтов: \(set.count)", "\(set.count) fonts")
     }
 }

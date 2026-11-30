@@ -29,6 +29,8 @@ public final class AvraOnline {
         let _ = context.sharedContext.presentationData.start(next: { data in
             AvraL10n.languageCode = data.strings.baseLanguageCode
         })
+        AvraChatMenuProvider.install()
+        AvraMod.attach(context: context)
         AvraMute.load(account: context.account.peerId)
         loadSelfName(context: context)
         let account = context.account
@@ -42,6 +44,12 @@ public final class AvraOnline {
             }
             if AvraSeaNet.isProtocol(text) {
                 DispatchQueue.main.async { AvraSeaNet.receive(peerId: peerId, messageId: messageId, outgoing: outgoing, text: text) }
+                return true
+            }
+            if let kind = AvraUnsupported.kind(of: text) {
+                if !outgoing {
+                    DispatchQueue.main.async { AvraUnsupported.notify(kind: kind, peerId: peerId) }
+                }
                 return true
             }
             if !outgoing && AvraMessageHook.shared.mutedPeers.contains(peerId) {
@@ -124,6 +132,10 @@ public final class AvraOnline {
                 AvraSeaOnlineScreen(gameId: id)
             }
             navigationController?.pushViewController(controller)
+            return true
+        }
+        if let feature = AvraUnsupported.feature(cardKind: kind) {
+            AvraUnsupported.showNotice(L("«\(feature)» пока есть только в Avragram для Android. В версии для iPhone эта функция ещё не добавлена.", "“\(feature)” is only in Avragram for Android so far. It has not been added to the iPhone version yet."))
             return true
         }
         return false
@@ -211,5 +223,52 @@ enum AvraMute {
 
     static func behind(_ peerId: PeerId) -> [String] {
         return UserDefaults.standard.array(forKey: "avra.behind.\(peerId.toInt64())") as? [String] ?? []
+    }
+}
+
+
+// MARK: - Android-only features
+
+/// Hidden messages and cards of Avragram features the iPhone version does not have yet: hidden, and the
+/// person is told once (per chat and feature, at most every 12 hours) instead of seeing protocol text.
+enum AvraUnsupported {
+    private static let tags: [(tag: String, kind: String)] = [("#avradraughts", "draughts"), ("#avrapair", "pair"), ("#avrarap", "rap")]
+
+    static func kind(of text: String) -> String? {
+        for t in tags where text.contains(t.tag + " ") || text.contains(t.tag + "\n") || text.hasSuffix(t.tag) {
+            return t.kind
+        }
+        return nil
+    }
+
+    static func feature(cardKind: String) -> String? {
+        switch cardKind {
+        case "draughts": return L("Шашки", "Draughts")
+        case "pair": return L("Доверенная парочка", "Trusted pair")
+        case "rap": return L("Рэп-лаб", "Rap Lab")
+        default: return nil
+        }
+    }
+
+    static func notify(kind: String, peerId: PeerId) {
+        let key = "avra.unsupported.\(kind).\(peerId.id._internalGetInt64Value())"
+        let now = Date().timeIntervalSince1970
+        if now - UserDefaults.standard.double(forKey: key) < 12 * 3600 { return }
+        UserDefaults.standard.set(now, forKey: key)
+        guard let feature = feature(cardKind: kind), let context = AvraOnline.context else { return }
+        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
+        |> deliverOnMainQueue).start(next: { peer in
+            let name = peer?.debugDisplayTitle ?? L("Собеседник", "Someone")
+            showNotice(L("\(name) использует «\(feature)» из Avragram для Android. В версии для iPhone этого пока нет — ответить отсюда не получится.", "\(name) is using “\(feature)” from Avragram for Android. The iPhone version does not have it yet, so you cannot answer from here."))
+        })
+    }
+
+    static func showNotice(_ text: String) {
+        let alert = UIAlertController(title: L("Пока только на Android", "Android only for now"), message: text, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first { $0.isKeyWindow } }
+        var top = windows.first?.rootViewController
+        while let presented = top?.presentedViewController { top = presented }
+        top?.present(alert, animated: true)
     }
 }

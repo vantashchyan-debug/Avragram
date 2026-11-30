@@ -17,6 +17,8 @@ public final class AvraMessageHook {
     private let lock = NSLock()
     private var currentHandler: ((PeerId, Int32, Bool, String, Int32) -> Bool)?
     private var currentMuted: Set<PeerId> = Set()
+    private var currentModMuted: [Int64: Int32] = [:]
+    private var currentSendBlocked: (() -> Bool)?
 
     private init() {
     }
@@ -31,6 +33,35 @@ public final class AvraMessageHook {
         set {
             self.lock.lock()
             self.currentHandler = newValue
+            self.lock.unlock()
+        }
+    }
+
+    /// Developer moderation (moderation.json): user id → muted since (unix time). Their new messages
+    /// sent after that are dropped in every chat.
+    public var modMuted: [Int64: Int32] {
+        get {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            return self.currentModMuted
+        }
+        set {
+            self.lock.lock()
+            self.currentModMuted = newValue
+            self.lock.unlock()
+        }
+    }
+
+    /// Returns true when this account may not send (muted by the developer); it shows the notice itself.
+    public var sendBlocked: (() -> Bool)? {
+        get {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            return self.currentSendBlocked
+        }
+        set {
+            self.lock.lock()
+            self.currentSendBlocked = newValue
             self.lock.unlock()
         }
     }
@@ -51,6 +82,16 @@ public final class AvraMessageHook {
 }
 
 func avraFilterHiddenMessages(_ messages: [StoreMessage]) -> [StoreMessage] {
+    let modMuted = AvraMessageHook.shared.modMuted
+    var messages = messages
+    if !modMuted.isEmpty {
+        messages = messages.filter { message in
+            guard message.flags.contains(.Incoming), let author = message.authorId, let since = modMuted[author.id._internalGetInt64Value()] else {
+                return true
+            }
+            return message.timestamp < since
+        }
+    }
     guard let handler = AvraMessageHook.shared.handler else {
         return messages
     }
@@ -124,16 +165,45 @@ public enum AvraKeepDeleted {
         }
     }
 
+    private static let lock = NSLock()
+    private static var cachedGlobal: Set<Int32>?
+    private static var cachedOther: Set<String>?
+
     static func remember(globalIds: [Int32]) {
+        lock.lock()
+        defer { lock.unlock() }
         var list = UserDefaults.standard.array(forKey: "avra.deleted.global") as? [Int] ?? []
         list.append(contentsOf: globalIds.map { Int($0) })
         UserDefaults.standard.set(Array(list.suffix(5000)), forKey: "avra.deleted.global")
+        cachedGlobal = nil
     }
 
     static func remember(messageIds: [MessageId]) {
+        lock.lock()
+        defer { lock.unlock() }
         var list = UserDefaults.standard.array(forKey: "avra.deleted.channel") as? [String] ?? []
         list.append(contentsOf: messageIds.map { "\($0.peerId.toInt64()):\($0.id)" })
         UserDefaults.standard.set(Array(list.suffix(5000)), forKey: "avra.deleted.channel")
+        cachedOther = nil
+    }
+
+    /// A message the other side deleted that was kept here (shown with 🗑 next to its time).
+    public static func isDeleted(_ id: MessageId) -> Bool {
+        guard id.namespace == Namespaces.Message.Cloud else {
+            return false
+        }
+        lock.lock()
+        defer { lock.unlock() }
+        if cachedGlobal == nil {
+            cachedGlobal = Set((UserDefaults.standard.array(forKey: "avra.deleted.global") as? [Int] ?? []).map { Int32(truncatingIfNeeded: $0) })
+        }
+        if cachedOther == nil {
+            cachedOther = Set(UserDefaults.standard.array(forKey: "avra.deleted.channel") as? [String] ?? [])
+        }
+        if id.peerId.namespace != Namespaces.Peer.CloudChannel, cachedGlobal?.contains(id.id) == true {
+            return true
+        }
+        return cachedOther?.contains("\(id.peerId.toInt64()):\(id.id)") == true
     }
 
     public static var count: Int {

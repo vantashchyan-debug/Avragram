@@ -1,0 +1,156 @@
+diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
+index 655bed73..0d6d23c3 100644
+--- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
++++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
+@@ -2465,10 +2465,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+             let sgCompactMessagePreview = SGCompactMessagePreviewLayout.isEnabled() && !item.interaction.isSideListMode
+             let sgAvatarScaleDivisor: CGFloat = SGCompactMessagePreviewLayout.avatarScaleDivisor(compactChatList: sgCompactChatList, compactMessagePreview: sgCompactMessagePreview)
+             //
+-            let titleFont = Font.medium(floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0)) // MARK: Swiftgram
++            let avraTitleSize = floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0)
++            let titleFont = AvraFontOverride.font(avraTitleSize, weight: .medium, italic: false, role: .chatList) ?? UIFont.systemFont(ofSize: avraTitleSize, weight: .medium) // MARK: Swiftgram + Avragram
+             let textFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
+             let italicTextFont = Font.italic(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
+-            let dateFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 14.0 / 17.0))
++            let avraDateSize = floor(item.presentationData.fontSize.itemListBaseFontSize * 14.0 / 17.0)
++            let dateFont = AvraFontOverride.font(avraDateSize, weight: .regular, italic: false, role: .time) ?? UIFont.systemFont(ofSize: avraDateSize)
+             let badgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 12.0 / 17.0), design: .regular, weight: .semibold, traits: [.monospacedNumbers])
+             let avatarBadgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
+             
+diff --git a/submodules/Display/Source/Font.swift b/submodules/Display/Source/Font.swift
+index 85266059..82a2e3c7 100644
+--- a/submodules/Display/Source/Font.swift
++++ b/submodules/Display/Source/Font.swift
+@@ -381,6 +381,15 @@ public extension NSAttributedString {
+ 
+ // MARK: Avragram fonts
+ 
++/// Parts of the interface that can have their own font (UserDefaults keys).
++public enum AvraFontRole: String {
++    case ui = "avra.font.family"
++    case titles = "avra.font.titles"
++    case messages = "avra.font.messages"
++    case chatList = "avra.font.chatlist"
++    case time = "avra.font.time"
++}
++
+ /// The interface font picked in Avragram → Appearance (UserDefaults "avra.font.family"). The fonts are
+ /// bundled as avra_*.ttf and registered for this process only. Read once per launch.
+ public enum AvraFontOverride {
+@@ -421,11 +430,41 @@ public enum AvraFontOverride {
+         return UIFont.familyNames.contains(name) ? name : nil
+     }()
+ 
++    /// Per-part fonts (theme ⚙︎): the setting holds a family, "system", or nothing (= the interface font).
++    private static let roleFamilies: [AvraFontRole: String] = {
++        _ = AvraFontOverride.family // registers the bundled fonts
++        var out: [AvraFontRole: String] = [:]
++        for role in [AvraFontRole.titles, .messages, .chatList, .time] {
++            guard let name = UserDefaults.standard.string(forKey: role.rawValue), !name.isEmpty else {
++                continue
++            }
++            if name == "system" || UIFont.familyNames.contains(name) {
++                out[role] = name
++            }
++        }
++        return out
++    }()
++
++    /// The font of one part of the interface; nil = the system font.
++    public static func font(_ size: CGFloat, weight: UIFont.Weight, italic: Bool, role: AvraFontRole) -> UIFont? {
++        guard role != .ui, let family = AvraFontOverride.roleFamilies[role] else {
++            return self.font(size, weight: weight, italic: italic)
++        }
++        if family == "system" {
++            return nil
++        }
++        return self.make(family: family, size: size, weight: weight, italic: italic, key: role.rawValue)
++    }
++
+     public static func font(_ size: CGFloat, weight: UIFont.Weight, italic: Bool) -> UIFont? {
+         guard let family = AvraFontOverride.family else {
+             return nil
+         }
+-        let key = "\(size)_\(weight.rawValue)_\(italic)"
++        return self.make(family: family, size: size, weight: weight, italic: italic, key: "ui")
++    }
++
++    private static func make(family: String, size: CGFloat, weight: UIFont.Weight, italic: Bool, key prefix: String) -> UIFont {
++        let key = "\(prefix)_\(size)_\(weight.rawValue)_\(italic)"
+         if let font = self.store.get(key) {
+             return font
+         }
+diff --git a/submodules/Display/Source/NavigationTitleNode.swift b/submodules/Display/Source/NavigationTitleNode.swift
+index fb87efe9..ab0e176c 100644
+--- a/submodules/Display/Source/NavigationTitleNode.swift
++++ b/submodules/Display/Source/NavigationTitleNode.swift
+@@ -40,7 +40,7 @@ public class NavigationTitleNode: ASDisplayNode {
+     
+     private func setText(_ text: NSString) {
+         var titleAttributes = [NSAttributedString.Key : AnyObject]()
+-        titleAttributes[NSAttributedString.Key.font] = UIFont.boldSystemFont(ofSize: 17.0)
++        titleAttributes[NSAttributedString.Key.font] = AvraFontOverride.font(17.0, weight: .bold, italic: false, role: .titles) ?? UIFont.boldSystemFont(ofSize: 17.0)
+         titleAttributes[NSAttributedString.Key.foregroundColor] = self.color
+         let titleString = NSAttributedString(string: text as String, attributes: titleAttributes)
+         self.label.attributedText = titleString
+diff --git a/submodules/TelegramPresentationData/Sources/ChatPresentationData.swift b/submodules/TelegramPresentationData/Sources/ChatPresentationData.swift
+index 227b5c0d..4505a667 100644
+--- a/submodules/TelegramPresentationData/Sources/ChatPresentationData.swift
++++ b/submodules/TelegramPresentationData/Sources/ChatPresentationData.swift
+@@ -57,11 +57,12 @@ public final class ChatPresentationData {
+         self.isPreview = isPreview
+         
+         let baseFontSize = fontSize.baseDisplaySize
+-        self.messageFont = Font.regular(baseFontSize)
++        // Avragram: the messages font of the theme (⚙︎), else the interface font
++        self.messageFont = AvraFontOverride.font(baseFontSize, weight: .regular, italic: false, role: .messages) ?? UIFont.systemFont(ofSize: baseFontSize)
+         self.messageEmojiFont = Font.regular(53.0)
+-        self.messageBoldFont = Font.bold(baseFontSize)
+-        self.messageItalicFont = Font.italic(baseFontSize)
+-        self.messageBoldItalicFont = Font.semiboldItalic(baseFontSize)
++        self.messageBoldFont = AvraFontOverride.font(baseFontSize, weight: .bold, italic: false, role: .messages) ?? UIFont.boldSystemFont(ofSize: baseFontSize)
++        self.messageItalicFont = AvraFontOverride.font(baseFontSize, weight: .regular, italic: true, role: .messages) ?? UIFont.italicSystemFont(ofSize: baseFontSize)
++        self.messageBoldItalicFont = AvraFontOverride.font(baseFontSize, weight: .semibold, italic: true, role: .messages) ?? Font.semiboldItalic(baseFontSize)
+         self.messageFixedFont = Font.monospace(baseFontSize)
+         self.messageBlockQuoteFont = Font.regular(baseFontSize - 1.0)
+         self.messageTextFonts = ChatPresentationData.messageTextFonts(serif: chatBubbleCorners.serifMessageText, baseFontSize: baseFontSize)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
+index a7b924ba..e9e2dc1a 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
+@@ -618,7 +618,8 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+                 updatedDateText = compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator) + " " + updatedDateText
+             }
+             
+-            let dateFont = Font.regular(floor(arguments.presentationData.fontSize.baseDisplaySize * 11.0 / 17.0))
++            let avraDateSize = floor(arguments.presentationData.fontSize.baseDisplaySize * 11.0 / 17.0)
++            let dateFont = AvraFontOverride.font(avraDateSize, weight: .regular, italic: false, role: .time) ?? UIFont.systemFont(ofSize: avraDateSize)
+             let (date, dateApply) = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: updatedDateText, font: dateFont, textColor: dateColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .middle, constrainedSize: arguments.constrainedSize, alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+             
+             let checkOffset = floor(arguments.presentationData.fontSize.baseDisplaySize * 6.0 / 17.0)
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+index 4b6b22c2..711e8161 100644
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+@@ -23,7 +23,7 @@ import ComponentDisplayAdapters
+ import GlassBackgroundComponent
+ import AnimatedTextComponent
+ 
+-private let titleFont = Font.with(size: 17.0, design: .regular, weight: .semibold, traits: [.monospacedNumbers])
++private let titleFont = AvraFontOverride.font(17.0, weight: .semibold, italic: false, role: .titles) ?? UIFont.monospacedDigitSystemFont(ofSize: 17.0, weight: .semibold)
+ private let subtitleFont = Font.regular(13.0)
+ 
+ public enum ChatTitleContent: Equatable {
+diff --git a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarContentView.swift b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarContentView.swift
+index f87fe8ef..76ff3517 100644
+--- a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarContentView.swift
++++ b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarContentView.swift
+@@ -265,7 +265,7 @@ final class NavigationBarContentView: UIView {
+         if case let .text(text) = content.title {
+             titleString = text
+         }
+-        let titleText = NSAttributedString(string: titleString, font: Font.semibold(17.0), textColor: theme.primaryTextColor)
++        let titleText = NSAttributedString(string: titleString, font: AvraFontOverride.font(17.0, weight: .semibold, italic: false, role: .titles) ?? UIFont.systemFont(ofSize: 17.0, weight: .semibold), textColor: theme.primaryTextColor)
+         let titleTextUpdated = self.titleTextView.attributedText != titleText
+         self.titleTextView.attributedText = titleText
+         self.titleTextView.isAccessibilityElement = !titleString.isEmpty

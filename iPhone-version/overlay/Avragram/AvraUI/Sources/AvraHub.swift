@@ -15,6 +15,7 @@ struct AvraHubView: View {
     @Environment(\.sgTheme) var theme
     @Environment(\.sgNavigation) var navigation
     @StateObject var updater = AvraIOSUpdater()
+    @State var isAdmin = AvraMod.isAdmin
 
     var body: some View {
         ScrollView {
@@ -75,8 +76,11 @@ struct AvraHubView: View {
                 }
 
                 section(L("Оформление", "Appearance")) {
-                    row("🎨", L("Темы", "Themes"), L("35 тем Avragram, шрифты, скругления", "35 Avragram themes, fonts, bubble corners")) {
+                    row("🎨", L("Темы", "Themes"), L("\(AvraStyle.all.count) тем Avragram; ⚙︎ у темы — шрифты, анимации, обои", "\(AvraStyle.all.count) Avragram themes; each theme's ⚙︎ sets fonts, animations, wallpaper")) {
                         navigation?.push(title: L("Оформление", "Appearance")) { AvraAppearanceScreen(context: context) }
+                    }
+                    row("🔔", L("Звуки сообщений", "Message sounds"), L("Отправка и получение: свои наборы или свой файл", "Sent and received: Avragram packs or your own file")) {
+                        navigation?.push(title: L("Звуки сообщений", "Message sounds")) { AvraMessageSoundsScreen() }
                     }
                     row("🎬", L("Видео при запуске", "Launch video"), L("Видео Avragram, свои видео вперемешку или фото", "Avragram videos, your own videos shuffled, or a photo")) {
                         navigation?.push(title: L("Видео при запуске", "Launch video")) { AvraIntroSettingsScreen() }
@@ -89,6 +93,14 @@ struct AvraHubView: View {
                     }
                     row("🗑", L("Удалённые сообщения", "Deleted messages"), L("Сохранять то, что удалил собеседник", "Keep what the other side deleted")) {
                         navigation?.push(title: L("Приватность", "Privacy")) { AvraPrivacyScreen() }
+                    }
+                }
+
+                if isAdmin {
+                    section(L("Разработчик", "Developer")) {
+                        row("🛡", L("Админ-панель", "Admin panel"), L("Баны и муты в Avragram", "Bans and mutes in Avragram")) {
+                            navigation?.push(title: L("Админ-панель", "Admin panel")) { AvraAdminScreen(context: context) }
+                        }
                     }
                 }
 
@@ -106,7 +118,8 @@ struct AvraHubView: View {
             .padding(16)
         }
         .background(theme.backgroundColor.ignoresSafeArea())
-        .onAppear { updater.check() }
+        .onAppear { updater.check(); isAdmin = AvraMod.isAdmin }
+        .onReceive(NotificationCenter.default.publisher(for: AvraMod.changed)) { _ in isAdmin = AvraMod.isAdmin }
         .sgNavigationTitle("Avragram")
     }
 

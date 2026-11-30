@@ -48,7 +48,8 @@ public struct AvraStyle: Identifiable {
         AvraStyle(id: "avra_royal", title: L("Роял", "Royal"), dark: true, accent: 0xD4AF37, background: 0x0E0B07, outBubble: 0xD4AF37, wallpaper: [0x0E0B07, 0x2A1F0C, 0x1A140A, 0x33260E], font: "Playfair Display", bubbleRadius: 10),
         AvraStyle(id: "avra_ice", title: L("Лёд", "Ice"), dark: false, accent: 0x0EA5E9, background: 0xEEF8FF, outBubble: 0x0EA5E9, wallpaper: [0xD6F0FF, 0xEAF6FF, 0xCDEBFF, 0xF2FBFF], font: "Comfortaa", bubbleRadius: 17),
         AvraStyle(id: "avra_cherry", title: L("Вишня", "Cherry"), dark: true, accent: 0xF43F5E, background: 0x14070B, outBubble: 0xE11D48, wallpaper: [0x14070B, 0x3A0A18, 0x1F0C24, 0x2E0A10], font: "Raleway", bubbleRadius: 14),
-        AvraStyle(id: "avra_neuroslop", title: L("Нейрослоп", "Neuroslop"), dark: false, accent: 0xFF00E5, background: 0xC6FF00, outBubble: 0x7C4DFF, wallpaper: [0xFF0080, 0x00FFEA, 0xFFE600, 0x8A00FF], font: "Caveat", bubbleRadius: 17)
+        AvraStyle(id: "avra_neuroslop", title: L("Нейрослоп", "Neuroslop"), dark: false, accent: 0xFF00E5, background: 0xC6FF00, outBubble: 0x7C4DFF, wallpaper: [0xFF0080, 0x00FFEA, 0xFFE600, 0x8A00FF], font: "Caveat", bubbleRadius: 17),
+        AvraStyle(id: "avra_anime", title: L("Аниме", "Anime"), dark: false, accent: 0xE0569B, background: 0xFFF1F6, outBubble: 0xE0569B, wallpaper: [0xFBCFE8, 0xC4B5FD, 0x93C5FD, 0xFDE68A], font: "Comfortaa", bubbleRadius: 17),
     ]
 }
 

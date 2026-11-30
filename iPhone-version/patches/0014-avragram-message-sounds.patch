@@ -1,0 +1,70 @@
+diff --git a/submodules/TelegramUI/Sources/ServiceSoundManager.swift b/submodules/TelegramUI/Sources/ServiceSoundManager.swift
+index 363c12ec..445a5eed 100644
+--- a/submodules/TelegramUI/Sources/ServiceSoundManager.swift
++++ b/submodules/TelegramUI/Sources/ServiceSoundManager.swift
+@@ -25,8 +25,51 @@ public final class ServiceSoundManager {
+         }
+     }
+     
++    // Avragram: sounds chosen in Avragram → Appearance → Message sounds. UserDefaults keys
++    // "avra.sound.sent" / "avra.sound.received" hold the effective choice ("" or absent: Telegram's,
++    // "none": silent, "avra_snd_<id>": bundled, "file:<name>": your own in Application Support/avra_sounds).
++    private var avraSounds: [String: (value: String, id: SystemSoundID)] = [:]
++
++    /// handled == false: play Telegram's own sound.
++    private func avraSound(_ key: String) -> (handled: Bool, id: SystemSoundID?) {
++        guard let value = UserDefaults.standard.string(forKey: key), !value.isEmpty else {
++            return (false, nil)
++        }
++        if value == "none" {
++            return (true, nil)
++        }
++        if let cached = self.avraSounds[key], cached.value == value {
++            return (true, cached.id)
++        }
++        let url: URL
++        if value.hasPrefix("file:") {
++            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
++            url = base.appendingPathComponent("avra_sounds", isDirectory: true).appendingPathComponent(String(value.dropFirst(5)))
++        } else if let bundled = getAppBundle().url(forResource: value, withExtension: "wav") {
++            url = bundled
++        } else {
++            return (false, nil)
++        }
++        var sound: SystemSoundID = 0
++        guard AudioServicesCreateSystemSoundID(url as CFURL, &sound) == noErr else {
++            return (false, nil)
++        }
++        if let old = self.avraSounds[key] {
++            AudioServicesDisposeSystemSoundID(old.id)
++        }
++        self.avraSounds[key] = (value, sound)
++        return (true, sound)
++    }
++
+     public func playMessageDeliveredSound() {
+         self.queue.async {
++            let avra = self.avraSound("avra.sound.sent")
++            if avra.handled {
++                if let id = avra.id {
++                    AudioServicesPlaySystemSound(id)
++                }
++                return
++            }
+             if let messageDeliverySound = self.messageDeliverySound {
+                 AudioServicesPlaySystemSound(messageDeliverySound)
+             }
+@@ -35,6 +78,13 @@ public final class ServiceSoundManager {
+     
+     public func playIncomingMessageSound() {
+         self.queue.async {
++            let avra = self.avraSound("avra.sound.received")
++            if avra.handled {
++                if let id = avra.id {
++                    AudioServicesPlaySystemSound(id)
++                }
++                return
++            }
+             if let incomingMessageSound = self.incomingMessageSound {
+                 AudioServicesPlaySystemSound(incomingMessageSound)
+             }
